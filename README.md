@@ -15,6 +15,7 @@
 │   ├── 3d_formats.md          # 3D格式参考
 │   ├── blender_character_workflow.md  # 角色制作流程
 │   ├── game_model_workflow.md         # 游戏模型流程
+│   ├── modeling_best_practices.md      # 程序化建模最佳实践
 │   ├── maodie_cat_doc.md              # 耄耋模型文档
 │   ├── project_documentation.md       # 项目文档
 │   └── tiananmen_doc.md               # 天安门文档
@@ -83,7 +84,8 @@ blender blender/output/maodie_cat_detail.blend
 
 ## 文档
 
-详细文档请查看 [docs/](docs/) 目录。
+详细文档请查看 [docs/](docs/) 目录，建模、验证和发布规范见
+[程序化 3D 建模最佳实践](docs/modeling_best_practices.md)。
 
 ## 许可证
 
