@@ -36,24 +36,22 @@ jobs:
     
     - name: Render Tiananmen model
       run: |
-        blender --background --python blender/create_tiananmen.py -- \
+        blender --background --python blender/create_tiananmen.py \
           --render-output renders/tiananmen_ \
           --render-frame 1
-      continue-on-error: true
     
     - name: Render Maodie Cat model
       run: |
-        blender --background --python blender/maodie_cat_detail.py -- \
+        blender --background --python blender/maodie_cat_detail.py \
           --render-output renders/maodie_cat_ \
           --render-frame 1
-      continue-on-error: true
     
     - name: List rendered files
       run: ls -la renders/ || echo "No render files generated"
     
     - name: Upload render artifacts
       uses: actions/upload-artifact@v4
-      if: always()
+      if: success()
       with:
         name: rendered-models
         path: renders/

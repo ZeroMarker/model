@@ -715,6 +715,46 @@ def create_maodie_detail():
     tail_tip.name = "尾巴尖"
     tail_tip.data.materials.append(stripe_mat)
     smooth_object(tail_tip)
+
+    # ========== 微细节：爪尖、脸部绒毛与耳缘毛 ==========
+    claw_mat = create_material("爪尖", (0.96, 0.90, 0.78, 1.0), 0.28, 0.65)
+    for side in (-1, 1):
+        for toe_index in range(4):
+            x = side * 0.45 + (toe_index - 1.5) * 0.055
+            bpy.ops.mesh.primitive_cone_add(
+                vertices=10,
+                radius1=0.018,
+                radius2=0.002,
+                depth=0.07,
+                location=(x, 0.43, 0.065),
+                rotation=(math.radians(72), 0, 0),
+            )
+            claw = bpy.context.active_object
+            claw.name = f"{'左' if side < 0 else '右'}前爪尖_{toe_index}"
+            claw.data.materials.append(claw_mat)
+
+    # 少量独立毛束只放在轮廓处，增强剪影而不显著增加面数。
+    tuft_locations = [
+        (-0.50, 0.10, 2.72, -18),
+        (0.50, 0.10, 2.72, 18),
+        (-0.62, 0.02, 2.50, -28),
+        (0.62, 0.02, 2.50, 28),
+        (-0.72, -0.05, 1.45, -35),
+        (0.72, -0.05, 1.45, 35),
+    ]
+    for index, (x, y, z, tilt) in enumerate(tuft_locations):
+        bpy.ops.mesh.primitive_cone_add(
+            vertices=6,
+            radius1=0.055,
+            radius2=0.005,
+            depth=0.18,
+            location=(x, y, z),
+            rotation=(0, math.radians(tilt), 0),
+        )
+        tuft = bpy.context.active_object
+        tuft.name = f"轮廓毛束_{index:02d}"
+        tuft.data.materials.append(orange_mat)
+        smooth_object(tuft)
     
     # ========== 场景设置 ==========
     # 地面
@@ -787,6 +827,7 @@ def create_maodie_detail():
     print("✓ 胖橘体型（胸肌、腹部、臀部）")
     print("✓ 精细四肢（上/下段、脚趾、肉垫）")
     print("✓ 弯曲尾巴（环纹）")
+    print("✓ 爪尖与轮廓毛束")
     print("✓ 毛发质感（法线贴图）")
     print("✓ 三点照明（主光、补光、轮廓光）")
     

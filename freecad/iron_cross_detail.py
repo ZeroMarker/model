@@ -142,31 +142,37 @@ try:
     
     print("十字主体合并完成")
     
-    # ========== 创建边框（带斜面） ==========
-    # 外边框
-    border_outer = doc.addObject("Part::Box", "边框外")
-    border_outer.Length = outer_size * 2 + border_width * 2
-    border_outer.Width = outer_size * 2 + border_width * 2
-    border_outer.Height = thickness + border_height
-    border_outer.Placement = FreeCAD.Placement(
-        FreeCAD.Vector(-outer_size - border_width, -outer_size - border_width, 0),
-        FreeCAD.Rotation(0, 0, 0)
+    # ========== 创建贴合十字轮廓的凸起边框 ==========
+    def make_cross_shape(reach, center_width, arm_width, height):
+        """创建由中心与四臂组成的实体十字。"""
+        center_shape = Part.makeBox(
+            center_width, center_width, height,
+            FreeCAD.Vector(-center_width / 2, -center_width / 2, 0)
+        )
+        horizontal = Part.makeBox(
+            reach * 2, arm_width, height,
+            FreeCAD.Vector(-reach, -arm_width / 2, 0)
+        )
+        vertical = Part.makeBox(
+            arm_width, reach * 2, height,
+            FreeCAD.Vector(-arm_width / 2, -reach, 0)
+        )
+        return center_shape.fuse(horizontal).fuse(vertical)
+
+    outer_cross = make_cross_shape(
+        outer_size + border_width,
+        arm_width_inner + border_width * 2,
+        arm_width_outer + border_width * 2,
+        thickness + border_height,
     )
-    
-    # 内边框（用于布尔减去）
-    border_inner = doc.addObject("Part::Box", "边框内")
-    border_inner.Length = outer_size * 2
-    border_inner.Width = outer_size * 2
-    border_inner.Height = thickness + border_height
-    border_inner.Placement = FreeCAD.Placement(
-        FreeCAD.Vector(-outer_size, -outer_size, 0),
-        FreeCAD.Rotation(0, 0, 0)
+    inner_cross = make_cross_shape(
+        outer_size,
+        arm_width_inner,
+        arm_width_outer,
+        thickness + border_height,
     )
-    
-    # 布尔减去创建边框
-    border_frame = doc.addObject("Part::Cut", "边框框架")
-    border_frame.Base = border_outer
-    border_frame.Tool = border_inner
+    border_frame = doc.addObject("Part::Feature", "银质轮廓边框")
+    border_frame.Shape = outer_cross.cut(inner_cross)
     
     print("边框创建完成")
     
@@ -197,6 +203,24 @@ try:
     center_disc.Height = border_height * 0.5
     
     print("中心装饰创建完成")
+
+    # 四臂上的压印线强化金属层次，避免大平面显得单薄。
+    arm_grooves = []
+    for name, x, y, length, width in (
+        ("左臂压印", -31, 0, 34, 0.8),
+        ("右臂压印", 31, 0, 34, 0.8),
+        ("下臂压印", 0, -31, 0.8, 34),
+        ("上臂压印", 0, 31, 0.8, 34),
+    ):
+        groove = doc.addObject("Part::Box", name)
+        groove.Length = length
+        groove.Width = width
+        groove.Height = 0.45
+        groove.Placement = FreeCAD.Placement(
+            FreeCAD.Vector(x - length / 2, y - width / 2, thickness),
+            FreeCAD.Rotation(0, 0, 0),
+        )
+        arm_grooves.append(groove)
     
     # ========== 创建年份浮雕（简化版） ==========
     # 创建四个小方块代表数字 "1813"
@@ -324,10 +348,18 @@ try:
     medal_with_oak2 = doc.addObject("Part::Fuse", "勋章含橡叶2")
     medal_with_oak2.Base = medal_with_oak1
     medal_with_oak2.Tool = oak_leaf_bottom
+
+    # 将四条压印装饰并入最终实体。
+    medal_with_grooves = medal_with_oak2
+    for index, groove in enumerate(arm_grooves):
+        merged = doc.addObject("Part::Fuse", f"勋章含压印_{index}")
+        merged.Base = medal_with_grooves
+        merged.Tool = groove
+        medal_with_grooves = merged
     
     # 最终合并（含挂环）
     final_medal = doc.addObject("Part::Fuse", "铁十字勋章_精细版")
-    final_medal.Base = medal_with_oak2
+    final_medal.Base = medal_with_grooves
     final_medal.Tool = ring_outer
     
     print("所有部件合并完成")
@@ -368,3 +400,4 @@ except Exception as e:
     print(f"错误：{e}")
     import traceback
     traceback.print_exc()
+    raise

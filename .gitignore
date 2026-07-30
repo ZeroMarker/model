@@ -24,3 +24,11 @@ target
 *.blend
 *.blend1
 *.blend2
+
+# Python cache and local generated artifacts
+__pycache__/
+*.py[cod]
+renders/
+exports/
+output/
+site/

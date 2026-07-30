@@ -46,26 +46,25 @@ jobs:
       run: |
         export PATH="$HOME/miniforge/bin:$PATH"
         for script in freecad/*.py; do
-          if [ -f "$script" ]; then
-            echo "Running: $script"
-            freecadcmd "$script" 2>&1 || echo "Failed: $script"
-          fi
+          echo "Running: $script"
+          freecadcmd "$script"
         done
     
     - name: Move output files
       run: |
         # Move generated files to output directory
-        find freecad -name "*.step" -o -name "*.stl" -o -name "*.iges" 2>/dev/null | while read f; do
-          mv "$f" output/ 2>/dev/null || true
+        find freecad -type f \( -name "*.step" -o -name "*.stl" -o -name "*.iges" \) -print0 |
+        while IFS= read -r -d '' file; do
+          cp "$file" output/
         done
-        ls -la output/ 2>/dev/null || echo "No files moved"
+        ls -la output/
     
     - name: List output files
       run: ls -la output/ || echo "No output files generated"
     
     - name: Upload artifacts
       uses: actions/upload-artifact@v4
-      if: always()
+      if: success()
       with:
         name: freecad-models
         path: output/

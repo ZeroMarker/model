@@ -338,8 +338,81 @@ def create_tiananmen():
         railing = bpy.context.active_object
         railing.name = f"右栏杆_{i+3}"
         railing.data.materials.append(white_mat)
-    
-    # 17. 设置场景光照
+
+    # 17. 建筑细节：琉璃瓦、斗拱、门钉与栏板
+    dark_red_mat = create_material("朱漆暗部", (0.38, 0.025, 0.02, 1.0), 0.38)
+    water_mat = create_material("金水河", (0.08, 0.32, 0.48, 1.0), 0.12)
+
+    # 两层屋面的瓦垄。细圆柱能在远景中形成清晰的屋顶节奏。
+    for level, z, half_width, depth in (
+        ("下檐", 7.30, 8.4, 2.75),
+        ("上檐", 8.35, 6.4, 2.15),
+    ):
+        for index in range(-12, 13):
+            x = index * half_width / 12
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=10,
+                radius=0.055,
+                depth=depth * 2,
+                location=(x, 0, z),
+                rotation=(math.radians(90), 0, 0),
+            )
+            tile_ridge = bpy.context.active_object
+            tile_ridge.name = f"{level}瓦垄_{index + 12:02d}"
+            tile_ridge.data.materials.append(yellow_mat)
+
+    # 檐下斗拱，使用红黄相间的叠涩块表达层次。
+    for floor, z, width in (("下层", 6.55, 8.8), ("上层", 7.75, 6.8)):
+        for side in (-1, 1):
+            for index in range(-8, 9):
+                x = index * width / 8
+                bpy.ops.mesh.primitive_cube_add(size=1, location=(x, side * 1.72, z))
+                bracket = bpy.context.active_object
+                bracket.name = f"{floor}斗拱_{side}_{index + 8:02d}"
+                bracket.scale = (0.34, 0.26, 0.10)
+                bracket.data.materials.append(
+                    yellow_mat if index % 2 == 0 else dark_red_mat
+                )
+
+    # 正门朱漆门扇与铜门钉。
+    for side in (-1, 1):
+        bpy.ops.mesh.primitive_cube_add(
+            size=1, location=(side * 0.62, 1.53, 1.10)
+        )
+        door = bpy.context.active_object
+        door.name = f"正门门扇_{'左' if side < 0 else '右'}"
+        door.scale = (0.56, 0.08, 1.10)
+        door.data.materials.append(dark_red_mat)
+        for row in range(5):
+            for column in range(4):
+                bpy.ops.mesh.primitive_uv_sphere_add(
+                    segments=8,
+                    ring_count=4,
+                    radius=0.035,
+                    location=(
+                        side * 0.62 + (column - 1.5) * 0.22,
+                        1.63,
+                        0.38 + row * 0.34,
+                    ),
+                )
+                stud = bpy.context.active_object
+                stud.name = f"门钉_{side}_{row}_{column}"
+                stud.data.materials.append(yellow_mat)
+
+    # 金水桥横向栏板和桥下水面。
+    for y in (3.0, 5.0):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, y, 0.68))
+        rail_beam = bpy.context.active_object
+        rail_beam.name = f"金水桥栏板_{y}"
+        rail_beam.scale = (3.25, 0.055, 0.10)
+        rail_beam.data.materials.append(white_mat)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 6.25, 0.035))
+    moat = bpy.context.active_object
+    moat.name = "金水河水面"
+    moat.scale = (12, 1.25, 0.035)
+    moat.data.materials.append(water_mat)
+
+    # 18. 设置场景光照
     # 主光源（模拟太阳）
     bpy.ops.object.light_add(type='SUN', location=(20, -20, 30))
     sun = bpy.context.active_object
@@ -354,7 +427,7 @@ def create_tiananmen():
     fill_light.data.energy = 200
     fill_light.scale = (10, 10, 1)
     
-    # 18. 设置相机
+    # 19. 设置相机
     bpy.ops.object.camera_add(location=(25, -25, 15))
     camera = bpy.context.active_object
     camera.name = "主相机"
@@ -388,6 +461,7 @@ def create_tiananmen():
     print("- 华表（2座）")
     print("- 石狮子（2座）")
     print("- 金水桥")
+    print("- 琉璃瓦垄、斗拱、门钉和金水河")
     print("- 地面和场景设置")
     print("\n渲染设置：")
     print("- 分辨率：1920x1080")

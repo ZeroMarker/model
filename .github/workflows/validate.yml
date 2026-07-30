@@ -1,0 +1,33 @@
+name: Validate Sources
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check Python syntax
+        run: python -m compileall -q blender freecad
+
+      - name: Reject committed generated files
+        run: |
+          if git ls-files | grep -E '(^|/)(__pycache__/|.*\.py[co]$)'; then
+            echo "Generated Python cache files must not be committed."
+            exit 1
+          fi

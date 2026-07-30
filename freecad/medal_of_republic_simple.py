@@ -35,9 +35,8 @@ try:
     
     print("参数定义完成")
     
-    # ========== 创建五角星（简化版） ==========
-    # 使用更少的多边形
-    def create_star_points(outer_r, inner_r, num_points=5):
+    # ========== 创建精确五角星轮廓 ==========
+    def create_star_points(outer_r, inner_r, num_points=5, z=0):
         points = []
         for i in range(num_points * 2):
             angle = math.pi / 2 + i * math.pi / num_points
@@ -47,67 +46,20 @@ try:
                 r = inner_r
             x = r * math.cos(angle)
             y = r * math.sin(angle)
-            points.append(FreeCAD.Vector(x, y, 0))
+            points.append(FreeCAD.Vector(x, y, z))
         return points
-    
-    # 创建五角星的五个尖角（使用更简单的几何体）
-    star_triangles = []
-    for i in range(5):
-        angle1 = math.pi / 2 + i * 2 * math.pi / 5
-        angle2 = math.pi / 2 + (i + 1) * 2 * math.pi / 5
-        angle3 = math.pi / 2 + (i + 0.5) * 2 * math.pi / 5
-        
-        p1 = FreeCAD.Vector(star_outer_radius * math.cos(angle1), 
-                           star_outer_radius * math.sin(angle1), 0)
-        p2 = FreeCAD.Vector(star_outer_radius * math.cos(angle2), 
-                           star_outer_radius * math.sin(angle2), 0)
-        p3 = FreeCAD.Vector(star_inner_radius * math.cos(angle3), 
-                           star_inner_radius * math.sin(angle3), 0)
-        
-        # 计算三角形的边界框
-        min_x = min(p1.x, p2.x, p3.x)
-        max_x = max(p1.x, p2.x, p3.x)
-        min_y = min(p1.y, p2.y, p3.y)
-        max_y = max(p1.y, p2.y, p3.y)
-        
-        # 创建一个盒子作为基础
-        box = doc.addObject("Part::Box", f"星角_{i}")
-        box.Length = max_x - min_x
-        box.Width = max_y - min_y
-        box.Height = medal_thickness
-        box.Placement = FreeCAD.Placement(
-            FreeCAD.Vector(min_x, min_y, 0),
-            FreeCAD.Rotation(0, 0, 0)
-        )
-        star_triangles.append(box)
-    
-    # 创建中心五边形（使用更少的多边形）
-    center_pentagon = doc.addObject("Part::Cylinder", "中心五边形")
-    center_pentagon.Radius = star_inner_radius
-    center_pentagon.Height = medal_thickness
-    
-    print("五角星基础形状创建完成")
-    
-    # 合并五角星
-    star_merge1 = doc.addObject("Part::Fuse", "星合并1")
-    star_merge1.Base = star_triangles[0]
-    star_merge1.Tool = star_triangles[1]
-    
-    star_merge2 = doc.addObject("Part::Fuse", "星合并2")
-    star_merge2.Base = star_merge1
-    star_merge2.Tool = star_triangles[2]
-    
-    star_merge3 = doc.addObject("Part::Fuse", "星合并3")
-    star_merge3.Base = star_merge2
-    star_merge3.Tool = star_triangles[3]
-    
-    star_merge4 = doc.addObject("Part::Fuse", "星合并4")
-    star_merge4.Base = star_merge3
-    star_merge4.Tool = star_triangles[4]
-    
-    star_merge5 = doc.addObject("Part::Fuse", "五角星")
-    star_merge5.Base = star_merge4
-    star_merge5.Tool = center_pentagon
+
+    def create_star(name, outer_r, inner_r, height, z=0):
+        points = create_star_points(outer_r, inner_r, z=z)
+        wire = Part.makePolygon(points + [points[0]])
+        shape = Part.Face(wire).extrude(FreeCAD.Vector(0, 0, height))
+        feature = doc.addObject("Part::Feature", name)
+        feature.Shape = shape
+        return feature
+
+    star_merge5 = create_star(
+        "五角星", star_outer_radius, star_inner_radius, medal_thickness
+    )
     
     print("五角星合并完成")
     
@@ -142,51 +94,9 @@ try:
     center_disc.Radius = center_radius
     center_disc.Height = medal_thickness * 0.6
     
-    # 中心小五角星（简化版）
-    small_star_triangles = []
-    for i in range(5):
-        angle1 = math.pi / 2 + i * 2 * math.pi / 5
-        angle2 = math.pi / 2 + (i + 1) * 2 * math.pi / 5
-        angle3 = math.pi / 2 + (i + 0.5) * 2 * math.pi / 5
-        
-        p1 = FreeCAD.Vector(8.0 * math.cos(angle1), 
-                           8.0 * math.sin(angle1), 0)
-        p2 = FreeCAD.Vector(8.0 * math.cos(angle2), 
-                           8.0 * math.sin(angle2), 0)
-        p3 = FreeCAD.Vector(3.0 * math.cos(angle3), 
-                           3.0 * math.sin(angle3), 0)
-        
-        min_x = min(p1.x, p2.x, p3.x)
-        max_x = max(p1.x, p2.x, p3.x)
-        min_y = min(p1.y, p2.y, p3.y)
-        max_y = max(p1.y, p2.y, p3.y)
-        
-        box = doc.addObject("Part::Box", f"小星角_{i}")
-        box.Length = max_x - min_x
-        box.Width = max_y - min_y
-        box.Height = medal_thickness * 0.8
-        box.Placement = FreeCAD.Placement(
-            FreeCAD.Vector(min_x, min_y, 0),
-            FreeCAD.Rotation(0, 0, 0)
-        )
-        small_star_triangles.append(box)
-    
-    # 合并小五角星
-    small_star_merge1 = doc.addObject("Part::Fuse", "小星合并1")
-    small_star_merge1.Base = small_star_triangles[0]
-    small_star_merge1.Tool = small_star_triangles[1]
-    
-    small_star_merge2 = doc.addObject("Part::Fuse", "小星合并2")
-    small_star_merge2.Base = small_star_merge1
-    small_star_merge2.Tool = small_star_triangles[2]
-    
-    small_star_merge3 = doc.addObject("Part::Fuse", "小星合并3")
-    small_star_merge3.Base = small_star_merge2
-    small_star_merge3.Tool = small_star_triangles[3]
-    
-    small_star_merge4 = doc.addObject("Part::Fuse", "小五角星")
-    small_star_merge4.Base = small_star_merge3
-    small_star_merge4.Tool = small_star_triangles[4]
+    small_star_merge4 = create_star(
+        "小五角星", 8.0, 3.2, 1.2, medal_thickness
+    )
     
     print("中心装饰创建完成")
     
@@ -287,3 +197,4 @@ except Exception as e:
     print(f"错误：{e}")
     import traceback
     traceback.print_exc()
+    raise

@@ -67,13 +67,15 @@ blender blender/output/maodie_cat_detail.blend
 
 ## GitHub Actions
 
-项目包含3个自动化工作流：
+项目包含 5 个自动化工作流：
 
 | 工作流 | 功能 |
 |--------|------|
 | `render.yml` | 渲染模型预览图 |
 | `export.yml` | 导出多格式（GLB/FBX/OBJ/STL） |
+| `freecad.yml` | 生成并校验 FreeCAD 模型 |
 | `pages.yml` | 部署3D展示网页 |
+| `validate.yml` | 检查 Python 语法和误提交的生成文件 |
 
 ## 在线展示
 
