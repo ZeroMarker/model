@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        model: [tiananmen, maodie_cat]
+        model: [tiananmen, maodie_cat, apple]
     
     steps:
     - name: Checkout repository
@@ -48,8 +48,10 @@ jobs:
         model_name = "${{ matrix.model }}"
         if model_name == "tiananmen":
             script = "blender/create_tiananmen.py"
-        else:
+        elif model_name == "maodie_cat":
             script = "blender/maodie_cat_detail.py"
+        else:
+            script = "blender/apple.py"
         
         # Run model creation script
         exec(open(script).read())
@@ -76,8 +78,10 @@ jobs:
         model_name = "${{ matrix.model }}"
         if model_name == "tiananmen":
             exec(open("blender/create_tiananmen.py").read())
-        else:
+        elif model_name == "maodie_cat":
             exec(open("blender/maodie_cat_detail.py").read())
+        else:
+            exec(open("blender/apple.py").read())
         
         output_path = f"exports/{model_name}/{model_name}.fbx"
         bpy.ops.export_scene.fbx(
@@ -99,8 +103,10 @@ jobs:
         model_name = "${{ matrix.model }}"
         if model_name == "tiananmen":
             exec(open("blender/create_tiananmen.py").read())
-        else:
+        elif model_name == "maodie_cat":
             exec(open("blender/maodie_cat_detail.py").read())
+        else:
+            exec(open("blender/apple.py").read())
         
         output_path = f"exports/{model_name}/{model_name}.obj"
         bpy.ops.export_scene.obj(
@@ -121,8 +127,10 @@ jobs:
         model_name = "${{ matrix.model }}"
         if model_name == "tiananmen":
             exec(open("blender/create_tiananmen.py").read())
-        else:
+        elif model_name == "maodie_cat":
             exec(open("blender/maodie_cat_detail.py").read())
+        else:
+            exec(open("blender/apple.py").read())
         
         output_path = f"exports/{model_name}/{model_name}.stl"
         bpy.ops.export_mesh.stl(

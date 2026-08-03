@@ -10,6 +10,7 @@
 │   ├── create_tiananmen.py    # 天安门城楼
 │   ├── maodie_cat.py          # 耄耋橘猫（基础版）
 │   ├── maodie_cat_detail.py   # 耄耋橘猫（细化版）
+│   ├── apple.py               # 红苹果水果
 │   └── output/                # 生成的blend文件
 ├── docs/                  # 文档
 │   ├── 3d_formats.md          # 3D格式参考
@@ -18,7 +19,8 @@
 │   ├── modeling_best_practices.md      # 程序化建模最佳实践
 │   ├── maodie_cat_doc.md              # 耄耋模型文档
 │   ├── project_documentation.md       # 项目文档
-│   └── tiananmen_doc.md               # 天安门文档
+│   ├── tiananmen_doc.md               # 天安门文档
+│   └── apple_doc.md                  # 苹果模型文档
 ├── README.md
 ├── LICENSE
 └── .gitignore
@@ -35,6 +37,11 @@
 - 网络热梗角色
 - 特征：圆头、飞机耳、哈气状态
 - 细化版包含：精细眼睛、泪痕、虎斑纹、毛发质感
+
+### 红苹果（水果）
+- 亮红色果皮，蜡质光泽
+- 包含：果身（果洼凹陷）、高光斑、果点、微弯果柄、叶片
+- 叶片带主叶脉，半透明材质
 
 ## 快速开始
 
@@ -56,6 +63,9 @@ blender --background --python blender/create_tiananmen.py
 
 # 耄耋橘猫（细化版）
 blender --background --python blender/maodie_cat_detail.py
+
+# 红苹果
+blender --background --python blender/apple.py
 ```
 
 ### 查看模型
@@ -64,6 +74,7 @@ blender --background --python blender/maodie_cat_detail.py
 # 打开生成的模型文件
 blender blender/output/tiananmen.blend
 blender blender/output/maodie_cat_detail.blend
+blender blender/apple.blend
 ```
 
 ## GitHub Actions

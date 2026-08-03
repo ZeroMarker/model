@@ -45,6 +45,12 @@ jobs:
         blender --background --python blender/maodie_cat_detail.py \
           --render-output renders/maodie_cat_ \
           --render-frame 1
+
+    - name: Render Apple model
+      run: |
+        blender --background --python blender/apple.py \
+          --render-output renders/apple_ \
+          --render-frame 1
     
     - name: List rendered files
       run: ls -la renders/ || echo "No render files generated"
