@@ -1,0 +1,32 @@
+{
+  "name": "model",
+  "version": "1.0.0",
+  "description": "使用 Three.js 在浏览器中程序化生成的 3D 模型项目。",
+  "scripts": {
+    "test": "node --test tests/models.test.js",
+    "build": "vite build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZeroMarker/model.git"
+  },
+  "keywords": [
+    "three.js",
+    "3d",
+    "procedural",
+    "webgl"
+  ],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/ZeroMarker/model/issues"
+  },
+  "homepage": "https://github.com/ZeroMarker/model#readme",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}

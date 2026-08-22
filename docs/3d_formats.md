@@ -234,21 +234,21 @@
 
 ---
 
-## 十、Blender导入/导出支持
+## 十、Three.js 常用格式支持
 
-| 格式 | 导入 | 导出 | 插件 |
-|------|------|------|------|
-| OBJ | ✅ | ✅ | 内置 |
-| FBX | ✅ | ✅ | 内置 |
-| glTF/GLB | ✅ | ✅ | 内置 |
-| STL | ✅ | ✅ | 内置 |
-| USD | ✅ | ✅ | 内置 |
-| DAE | ✅ | ✅ | 内置 |
-| PLY | ✅ | ✅ | 内置 |
-| 3DS | ✅ | ✅ | 内置 |
-| ABC | ✅ | ✅ | 内置 |
-| BVH | ✅ | ❌ | 内置 |
-| SVG | ✅ | ✅ | 内置 |
+本项目为网页程序化建模,几何直接在浏览器运行时构建,不依赖文件导入导出。若需加载外部模型,Three.js 加载器支持:
+
+| 格式 | 加载器 | 说明 |
+|------|--------|------|
+| glTF/GLB | GLTFLoader | 推荐,支持 PBR/动画/骨骼 |
+| OBJ | OBJLoader | 静态网格 |
+| FBX | FBXLoader | 动画/骨骼 |
+| STL | STLLoader | 仅网格 |
+| PLY | PLYLoader | 点云/网格 |
+| DAE | ColladaLoader | 老格式 |
+| USDZ | — | 需第三方实现 |
+
+网页运行时构建的模型如需导出为文件(下载/交换),可用 `GLTFExporter` 序列化为 GLB/glTF。
 
 ---
 
@@ -275,33 +275,39 @@
 
 ### 实际案例
 
-本项目中遇到的问题：
+本项目为网页程序化建模,模型由 Three.js 在浏览器运行时直接构建,不产生中间格式文件:
 
-| 模型 | STL大小 | GLB大小 | 结果 |
-|------|---------|---------|------|
-| 铁十字（基础版） | 19KB | - | ✅ Three.js可加载 |
-| 铁十字（精细化） | 29MB | ~500KB | ❌ STL失败 → ✅ GLB成功 |
-| 共和国勋章 | 118MB | ~2MB | ❌ STL失败 → ✅ GLB成功 |
+| 模型 | 三角面 | 构建方式 |
+|------|--------|---------|
+| 铁十字勋章 | ~2k | ExtrudeGeometry 轮廓 + 几何叠加 |
+| 共和国勋章 | ~2.4k | 五角星 ExtrudeGeometry + 圆环 |
+| 红苹果 | ~3.5k | 球体 + 顶点级凹陷 |
+| 天安门城楼 | ~7.2k | 盒体/锥体/ExtrudeGeometry 拼合 |
+| 耄耋橘猫 | ~19k | 球体/锥体/圆柱拼合 |
+
+所有模型无需加载资产文件,首屏即时构建。
 
 ### 最佳实践
 
-1. **Web展示优先使用GLB格式**
-   - 压缩率高（通常比STL小10-50倍）
-   - 支持材质、动画
-   - model-viewer原生支持
+1. **网页展示优先实时构建几何**
+   - 无资产文件 → 零加载延迟、无文件体积问题
+   - 模型可参数化,浏览器端可交互调整
+   - 三角面预算 < 100k,材质 ≤ 10
 
-2. **STL转换为GLB**
-   ```python
-   # Blender Python
-   bpy.ops.import_mesh.stl(filepath="model.stl")
-   bpy.ops.export_scene.gltf(filepath="model.glb", export_format='GLB')
+2. **导出为GLB（如需下载/交换）**
+   ```js
+   import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+   const exporter = new GLTFExporter();
+   exporter.parse(scene, (glb) => {
+     // glb 为 ArrayBuffer,可触发浏览器下载
+   }, { binary: true });
    ```
 
-3. **减小文件体积的方法**
-   - 减少多边形数量
-   - 使用压缩格式（GLB自带压缩）
-   - 合并重复顶点
-   - 降低细节精度
+3. **减小三角面的方法**
+   - 减少几何体分段数
+   - 重复构件用循环 + 实例化
+   - 小构件用低分段（8-16），主体适中（24-48）
+   - 布尔效果用轮廓/叠加代替真实布尔
 
 4. **Web 3D组件选择**
    - **model-viewer**：最简单，支持GLB/glTF，自动处理加载
