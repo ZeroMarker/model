@@ -1,74 +1,28 @@
-# 网页程序化建模项目文档
+# 项目架构
 
-## 项目概述
+当前主线是 **Blender → GLB → Three.js → GitHub Pages**，首个资产版本为 `apple-1.0.0`。
 
-本项目用 Three.js 在浏览器中实时程序化生成 3D 模型,完全替代原 Blender/FreeCAD 桌面建模方案。
+## 职责划分
 
-**模型列表:**
+| 层级 | 源码 | 职责 |
+|---|---|---|
+| 配置 | `models/apple.json` | 版本、种子、预算、贴图分辨率 |
+| 建模 | `blender/apple.py` | 高精度苹果曲面、贴图、果柄/叶片、GLB 导出与预览 |
+| 校验 | `scripts/validate-glb.mjs` | Khronos glTF Validator |
+| 打包 | `scripts/package-model.py` | 资产完整性、元数据、SHA-256、ZIP、站点资源 |
+| 展示 | `site/main.js` | GLTFLoader、PBR 灯光、取景、交互、资源释放 |
+| 发布 | `.github/workflows/` | 构建、验证、Release、Pages 部署 |
 
-| 模型 | 网页源码 | 三角面 | 材质数 |
-|------|---------|--------|--------|
-| 天安门城楼 | `src/models/tiananmen.js` | ~7.2k | 5 |
-| 圆头耄耋（橘猫） | `src/models/maodie_cat.js` | ~19k | 10 |
-| 红苹果 | `src/models/apple.js` | ~3.5k | 6 |
-| 铁十字勋章 | `src/models/iron_cross.js` | — | 4 |
-| 共和国勋章 | `src/models/medal_of_republic.js` | ~2.4k | 3 |
+网页通过 `BASE_URL` 加载同源 `models/apple-1.0.0.glb` 和 `models/apple.json`，支持 GitHub Pages 的 `/model/` 子路径。展示层使用 Y-up、响应式取景，尺寸变化由 ResizeObserver 处理。模型不在视口内或标签页隐藏时停止渲染；减少动态效果偏好关闭自动旋转。
 
----
+## 发布资产
 
-## 一、架构
+一个 Release 包含 `.blend`、`.glb`、`.png`、`.json`、`.zip`、`SHA256SUMS`。GLB 与展示站使用同一次构建的相同文件；模型元数据包含版本、生成器、三角面、材质数、文件大小与哈希。
 
-```
-site/                 # Vite 展示站点
-  index.html          # 页面骨架(模型卡片)
-  main.js             # Three.js 渲染器 + OrbitControls + 灯光 + 取景
-src/models/           # 模型构建模块(纯 Three.js)
-  shared.js           # 材质工厂/网格辅助/fitCamera/triangleCount
-  *.js                # 每个模型一个文件,导出 buildXxx()
-tests/models.test.js  # Node 原生测试:构建 + 面数预算 + 命名/材质
-.github/workflows/    # validate.yml / pages.yml(Node/Vite 全流程)
-```
+main 推送构建开发展示；`apple-*` 标签创建版本 Release 并部署该版本。发布与 Pages 共用并发组，避免同时部署。
 
-## 二、模型开发流程
+## 历史实现
 
-1. 在 `src/models/` 新建 `xxx.js`:
-   ```js
-   import * as THREE from 'three';
-   import { mat, mesh } from './shared.js';
+仓库之前使用 Three.js 在浏览器实时构建五个简化模型，源码仍保留在 `src/models/`。天安门、橘猫、勋章等旧文档描述历史实现；当前 Blender 资产仅包含苹果，其余题材尚未迁移。
 
-   export function buildXxx() {
-     const group = new THREE.Group();
-     // 构建几何,中文命名,复用材质
-     return group;
-   }
-   ```
-2. 在 `site/main.js` 的 `MODELS` 数组注册卡片。
-3. 在 `tests/models.test.js` 注册模型测试。
-4. `npm test` + `npm run build`,浏览器确认。
-
-## 三、共享约定
-
-- Z 轴向上,底面 Z=0,模型居中于原点。
-- 只返回几何+材质,不含灯光/相机/地面。
-- 中文命名"位置+构件+序号",材质复用实例,三角面 < 100k。
-- 详见 [docs/modeling_best_practices.md](modeling_best_practices.md)。
-
-## 四、CI/CD
-
-| 工作流 | 触发 | 内容 |
-|--------|------|------|
-| `validate.yml` | push/PR | npm ci → 语法检查 → 模型测试 → 构建 → 拒绝误提交产物 |
-| `pages.yml` | push main | npm ci → 测试 → 构建 → 校验 → 部署 GitHub Pages |
-
-无任何 Blender/FreeCAD 依赖,纯 Node.js 工具链。
-
-## 五、历史迁移说明
-
-本项目原使用 Blender Python API 与 FreeCAD Python 脚本程序化建模,通过 CI 安装桌面工具渲染并导出 GLB,再用 model-viewer 展示。
-
-迁移后:
-
-- 建模代码 → `src/models/*.js`(Three.js,浏览器运行时构建)
-- 展示 → Three.js + OrbitControls(实时交互,无需预生成资产文件)
-- CI → Node.js + Vite(无需安装桌面工具,构建更快更稳)
-- 文档 → 同步更新为网页建模规范
+操作说明见 [README](../README.md)，苹果结构见 [apple_doc.md](apple_doc.md)。

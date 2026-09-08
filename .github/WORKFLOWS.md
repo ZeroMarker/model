@@ -1,168 +1,43 @@
-# GitHub Actions 工作流
+# GitHub Actions
 
-本项目包含以下自动化工作流：
+## Build Blender Asset / build-model.yml
 
-## 工作流列表
+可复用构建工作流，由 Pages、Release 或 PR 校验调用：
 
-### 1. Render Models (`render.yml`)
+1. 校验 `models/apple.json` 与可选发布标签。
+2. 安装 Node.js 22、Playwright Chromium、固定 Blender 4.5.3（SHA-256 验证）。
+3. Blender 无界面构建模型、导出 GLB、保存 `.blend`、渲染 PNG。
+4. glTF 校验、资产完整性检查、ZIP/SHA-256 打包。
+5. 历史回归测试、Vite 构建、实际浏览器 GLB 加载测试。
+6. 上传 `apple-1.0.0` Actions Artifact 和 `github-pages` Artifact。
 
-**触发条件：**
-- 推送到 `main` 分支（修改 `.py` 或 `.blend` 文件）
-- Pull Request 到 `main` 分支
-- 手动触发
+失败会终止后续发布，不使用 `continue-on-error`。
 
-**功能：**
-- 自动安装 Blender
-- 运行 Python 脚本生成模型
-- 渲染模型预览图
-- 上传渲染结果为 Artifact
+## Release Apple / release.yml
 
----
+触发：推送 `apple-*` 标签。
 
-### 2. Export Models (`export.yml`)
-
-**触发条件：**
-- 推送标签 `v*`（版本发布）
-- 手动触发（可选择导出格式）
-
-**功能：**
-- 并行导出两个模型
-- 支持格式：GLB、FBX、OBJ、STL
-- 上传导出文件为 Artifact（保留90天）
-
-**手动触发示例：**
-1. 进入 Actions 页面
-2. 选择 "Export Models"
-3. 点击 "Run workflow"
-4. 选择导出格式
-
----
-
-### 3. GitHub Pages (`pages.yml`)
-
-**触发条件：**
-- 推送到 `main` 分支
-- 手动触发
-
-**功能：**
-- 生成 GLB 格式模型
-- 创建交互式 3D 展示网页
-- 使用 `<model-viewer>` 组件
-- 自动部署到 GitHub Pages
-
-**展示内容：**
-- 天安门城楼 3D 模型
-- 圆头耄耋橘猫 3D 模型
-- 支持旋转、缩放交互
-
----
-
-## 使用方法
-
-### 自动触发
+标签必须与配置版本严格相符。例如配置 `version: 1.0.0` 对应 `apple-1.0.0`。构建完成后下载版本化 Artifact，检查 SHA-256，创建 GitHub Release，上传 `.blend`、`.glb`、`.png`、`.json`、`.zip` 和 `SHA256SUMS`，随后直接部署同一构建中的 Pages Artifact。
 
 ```bash
-# 推送代码自动触发渲染
-git add .
-git commit -m "Update models"
-git push origin main
-
-# 发布版本触发导出
-git tag v1.0.0
-git push origin v1.0.0
+git tag -a apple-1.0.0 -m "Release apple-1.0.0"
+git push origin apple-1.0.0
 ```
 
-### 手动触发
+Release 不依赖“由 Actions 创建的 Release 再触发另一个工作流”，避免 `GITHUB_TOKEN` 的递归事件限制。已发布版本不覆盖；更新资产请提升配置版本并创建新标签。
 
-1. 进入 GitHub 仓库页面
-2. 点击 "Actions" 标签
-3. 选择要运行的工作流
-4. 点击 "Run workflow"
-5. 选择参数（如果有）
-6. 点击绿色 "Run workflow" 按钮
+## Deploy to GitHub Pages / pages.yml
 
----
+触发：推送 main 或手动运行。复用 Blender 构建，部署当前源码的展示页面。Release 和 main 部署使用同一 `pages` 并发组。
 
-## 查看结果
+仓库 Settings → Pages → Source 选择 **GitHub Actions**。如果 `github-pages` Environment 限制了部署来源，应允许 `main` 分支和 `apple-*` 标签（标签规则类型为 Tag）。部署地址：<https://zeromarker.github.io/model/>。
 
-### Artifacts（构建产物）
+## Validate Sources / validate.yml
 
-1. 进入 Actions 页面
-2. 点击完成的工作流运行
-3. 在 "Artifacts" 部分下载文件
+触发：main push、PR、手动运行。校验 JS/Python 语法、历史模型测试、diff 格式与误提交的生成文件。PR 额外运行完整 Blender 和浏览器验证。
 
-### GitHub Pages
+## 本地与 CI 差异
 
-1. 进入仓库 Settings → Pages
-2. 确认 Source 为 "GitHub Actions"
-3. 访问 `https://<username>.github.io/<repo>/`
+正式资产使用 Linux x64 Blender 4.5.3。其他平台自行安装 Blender 4.x 后可使用同一建模脚本；不支持 OpenImageDenoiser 的本地构建会关闭预览降噪。发布元数据记录实际生成器版本。
 
----
-
-## 自定义配置
-
-### 修改触发条件
-
-编辑 `on` 部分：
-
-```yaml
-on:
-  push:
-    branches: [ main, develop ]
-    paths:
-      - 'models/**'
-```
-
-### 修改 Blender 版本
-
-```yaml
-- name: Install specific Blender version
-  run: |
-    wget https://download.blender.org/release/Blender4.0/blender-4.0.2-linux-x64.tar.xz
-    tar -xf blender-4.0.2-linux-x64.tar.xz
-    sudo mv blender-4.0.2-linux-x64 /opt/blender
-```
-
-### 添加渲染参数
-
-```yaml
-- name: Render with settings
-  run: |
-    blender --background --python render.py -- \
-      --render-output renders/ \
-      --render-frame 1 \
-      --render-anim \
-      --engine CYCLES
-```
-
----
-
-## 故障排除
-
-### Blender 安装失败
-
-```yaml
-- name: Install Blender (alternative)
-  run: |
-    sudo snap install blender --classic
-```
-
-### 内存不足
-
-```yaml
-jobs:
-  render:
-    runs-on: ubuntu-latest-4-cores  # 使用更大实例
-```
-
-### 导出格式不支持
-
-某些格式可能需要额外插件，检查 Blender 版本支持情况。
-
----
-
-## 相关链接
-
-- [Blender CLI 文档](https://docs.blender.org/manual/en/latest/advanced/command_line/)
-- [GitHub Actions 文档](https://docs.github.com/en/actions)
-- [model-viewer 组件](https://modelviewer.dev/)
+生成文件均位于被 Git 忽略的 `output/`、`site/public/models/` 和 `dist/`。

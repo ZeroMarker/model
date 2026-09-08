@@ -1,0 +1,62 @@
+name: Release Apple
+
+on:
+  push:
+    tags: ['apple-*']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-model.yml
+    with:
+      release_tag: ${{ github.ref_name }}
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.tag }}
+          path: release
+      - name: Verify checksums
+        working-directory: release
+        run: sha256sum --check SHA256SUMS
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          cat > /tmp/release-notes.md <<'EOF'
+          Blender 制作的红苹果模型，GLB 与 GitHub Pages 使用同一批构建产物。
+
+          - `.glb`：自包含 glTF 2.0，嵌入 PBR 贴图，可直接在 Three.js 中加载。
+          - `.blend`：可编辑 Blender 源文件，含灯光、相机和预览场景。
+          - `.png`：1200 × 1200 模型预览。
+          - `.json`：版本、模型预算与文件校验信息。
+          - `.zip`：模型、源文件、预览、元数据与 MIT 许可证。
+          - `SHA256SUMS`：下载文件完整性校验。
+
+          在线展示：https://zeromarker.github.io/model/
+          EOF
+          gh release create "$TAG" release/* --verify-tag --title "$TAG" --notes-file /tmp/release-notes.md
+  deploy:
+    needs: [build, release]
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the released GLB to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

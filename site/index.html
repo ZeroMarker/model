@@ -1,75 +1,147 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>网页程序化建模</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      min-height: 100vh;
-      padding: 2rem;
-    }
-    h1 {
-      text-align: center;
-      color: white;
-      margin-bottom: 0.5rem;
-      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-    }
-    .subtitle {
-      text-align: center;
-      color: rgba(255,255,255,0.85);
-      margin-bottom: 2rem;
-      font-size: 0.95rem;
-    }
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
-      gap: 2rem;
-    }
-    .model-card {
-      background: white;
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-    }
-    .model-viewer {
-      width: 100%;
-      height: 400px;
-      background: radial-gradient(circle at 50% 35%, #f8f8f8, #e2e2e2);
-      cursor: grab;
-      display: block;
-    }
-    .model-viewer:active { cursor: grabbing; }
-    .model-info { padding: 1.5rem; }
-    .model-info h2 { color: #333; margin-bottom: 0.5rem; }
-    .model-info p { color: #666; line-height: 1.6; }
-    .tags { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
-    .tag {
-      background: #e0e7ff;
-      color: #4338ca;
-      padding: 0.25rem 0.75rem;
-      border-radius: 20px;
-      font-size: 0.85rem;
-    }
-    footer {
-      text-align: center;
-      color: white;
-      margin-top: 3rem;
-      opacity: 0.8;
-    }
-    footer a { color: #fff; }
-  </style>
-</head>
-<body>
-  <h1>网页程序化建模</h1>
-  <p class="subtitle">Three.js 在浏览器中实时构建 · 拖拽旋转 · 滚轮缩放</p>
-  <div class="container" id="models"></div>
-  <footer>基于 Three.js 的纯网页建模,无需 Blender / FreeCAD</footer>
-  <script type="module" src="./main.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="在 Blender 中制作，在浏览器中探索。红苹果 1.0.0：可下载的开源 3D 资产。"
+    />
+    <meta name="theme-color" content="#f5f3ec" />
+    <title>红苹果 — Model / 001</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="./" aria-label="Model 首页"
+        >model<span class="wordmark-dot">.</span></a
+      >
+      <span class="header-note">小物件，细细看。</span>
+      <a
+        class="source-link"
+        href="https://github.com/ZeroMarker/model"
+        target="_blank"
+        rel="noreferrer"
+        >源代码 <span aria-hidden="true">↗</span></a
+      >
+    </header>
+    <main>
+      <section class="intro" aria-labelledby="title">
+        <div class="intro-top">
+          <span class="eyebrow">THE OBJECT COLLECTION</span
+          ><span class="edition">001 / 自然造物</span>
+        </div>
+        <div class="intro-line">
+          <h1 id="title">一颗<span>红苹果。</span></h1>
+          <p class="intro-copy">
+            从一抹果红，到一片叶脉。<br />把日常的小事物，做得更真实一点。
+          </p>
+        </div>
+      </section>
+      <section class="object-layout" aria-label="苹果模型展示">
+        <div class="viewer-panel" id="viewer-panel">
+          <div class="viewer-top">
+            <span class="live-label"><i></i> 交互式 3D</span
+            ><span class="viewer-index">APPLE / 001</span>
+          </div>
+          <img
+            class="model-poster"
+            id="poster"
+            alt="Blender 渲染的红苹果预览"
+            hidden
+          />
+          <canvas
+            id="viewer"
+            aria-label="红苹果三维模型，可拖动旋转、滚轮缩放"
+            tabindex="0"
+          ></canvas>
+          <div class="loading" id="loading" role="status">
+            <span class="spinner"></span
+            ><span id="loading-text">正在准备这颗苹果…</span>
+          </div>
+          <div class="viewer-bottom">
+            <span class="gesture-hint">拖动旋转 <span>·</span> 滚轮缩放</span>
+            <div class="viewer-controls">
+              <button id="rotate" type="button" aria-pressed="true" disabled>
+                暂停旋转</button
+              ><button id="reset" type="button" disabled>重置视角</button
+              ><button
+                id="fullscreen"
+                type="button"
+                aria-label="全屏查看模型"
+                disabled
+              >
+                ⛶
+              </button>
+            </div>
+          </div>
+        </div>
+        <aside class="object-info">
+          <div class="info-heading">
+            <span class="eyebrow">BLENDER ORIGINAL</span
+            ><span class="version" id="version">v1.0.0</span>
+          </div>
+          <h2>红苹果</h2>
+          <p class="latin">Malus domestica</p>
+          <p class="description">
+            饱满的果肩，微微凹陷的果洼。蜡质果皮上散落着细小果点，弯曲的木质果柄托起一片带着叶脉的绿叶。
+          </p>
+          <dl class="specs">
+            <div>
+              <dt>建模</dt>
+              <dd>Blender</dd>
+            </div>
+            <div>
+              <dt>格式</dt>
+              <dd>glTF 2.0 / GLB</dd>
+            </div>
+            <div>
+              <dt>三角面</dt>
+              <dd id="triangles">—</dd>
+            </div>
+            <div>
+              <dt>材质</dt>
+              <dd id="materials">—</dd>
+            </div>
+            <div>
+              <dt>模型大小</dt>
+              <dd id="file-size">—</dd>
+            </div>
+            <div>
+              <dt>许可</dt>
+              <dd>MIT · 自由使用</dd>
+            </div>
+          </dl>
+          <a class="download-button" id="download" download
+            >下载 GLB 模型 <span aria-hidden="true">↓</span></a
+          >
+          <a class="release-link" id="release" target="_blank" rel="noreferrer"
+            >Blender 源文件与完整版本 <span aria-hidden="true">↗</span></a
+          >
+          <p class="download-note">贴图已嵌入，下载后即可使用。</p>
+        </aside>
+      </section>
+      <section class="details" aria-label="模型细节">
+        <article>
+          <span class="detail-number">01 / 形态</span>
+          <h3>不止是一个球体</h3>
+          <p>宽肩收底的果型，五瓣轻微起伏，以及上下两端的真实凹陷。</p>
+        </article>
+        <article>
+          <span class="detail-number">02 / 表面</span>
+          <h3>让光落在果皮上</h3>
+          <p>红黄相间的细纹与点状果斑，配合粗糙度贴图，呈现自然蜡质光泽。</p>
+        </article>
+        <article>
+          <span class="detail-number">03 / 细节</span>
+          <h3>一片有脉络的叶子</h3>
+          <p>弯曲叶面、细小锯齿与分叉叶脉，连接带有木纹的连续果柄。</p>
+        </article>
+      </section>
+    </main>
+    <footer>
+      <span>在 Blender 中制作，在浏览器中探索。</span
+      ><span>OPEN SOURCE OBJECTS <span class="footer-dot">●</span> 2026</span>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
 </html>

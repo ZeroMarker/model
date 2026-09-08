@@ -10,3 +10,8 @@ renders/
 exports/
 output/
 site/models/
+.tools/
+*.blend1
+site/public/models/
+playwright-report/
+test-results/

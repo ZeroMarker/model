@@ -1,117 +1,43 @@
-# 网页程序化建模最佳实践
+# Blender 资产建模约定
 
-本文约定本项目 Three.js 模型的设计、实现、测试和发布方式。目标是让模型在浏览器中可复现、可维护、性能稳定。
+## 源码与产物
 
-## 1. 基本原则
+1. Blender 脚本是建模源；现有文字文档可作为题材与外观参考，不要求复制旧粗模。
+2. 版本和预算放在 `models/<id>.json`；发布标签使用 `<id>-<version>`。
+3. `.blend`、`.glb`、预览图、贴图、ZIP 等均由工作流生成，不提交到 Git。
+4. 同一源码与种子应产生相同的几何和纹理设计；不承诺不同 Blender 版本/平台的二进制文件逐字节一致。
 
-1. **源码是源文件,页面是产物。** 优先修改 `src/models/*.js`,不要直接编辑构建产物 `dist/`。
-2. **先保证轮廓与比例,再增加表面细节。** 远景可见的剪影、主要体块和构件关系,比大量微小装饰更重要。
-3. **每次生成应可重复。** 同一版本代码应生成结构一致的结果;随机细节必须固定种子。
-4. **面向用途设计。** 网页展示对拓扑、材质与三角面有明确预算,不移植桌面级超高精度资产。
-5. **自动化失败必须真实失败。** 不使用 `continue-on-error` 隐藏测试、构建错误。
+## 建模质量
 
-## 2. 模块接口契约
+- 先确定轮廓、比例、曲面连续性，再增加材质与微观细节。
+- 优先使用连续曲面和明确拓扑，避免大量相交基础体模拟有机形态。
+- 细微色斑和表皮变化放入纹理；轮廓、果柄、叶片等使用真实几何。
+- 平滑法线；单模型三角面 < 100000，独立材质 ≤ 10。
+- 物体命名表达真实部件，随机内容固定种子。
+- Blender 中 Z-up、底面 Z=0；GLB 导出为 Y-up，不在网页重复旋转轴向。
 
-每个模型文件导出 `buildXxx()` 返回 `THREE.Group`:
+## 材质与导出
 
-```js
-import * as THREE from 'three';
-import { mat, mesh, box, sphere, cylinder, cone } from './shared.js';
+- 使用可导出的 Principled BSDF PBR 通道与图像纹理。
+- 不假设 Blender 程序化节点会被 GLB 保存；需要的外观先转换为图像贴图。
+- `.blend` 打包纹理，`.glb` 内嵌纹理，不依赖本地路径。
+- 导出只包含模型；拍摄用地面、灯光、相机只存于 `.blend`。
+- 导出后用 glTF Validator 检查并在真实浏览器中加载。
 
-export function buildApple() {
-  const group = new THREE.Group();
-  // ... 构建几何
-  return group;
-}
-```
-
-- 坐标系:Z 轴向上,模型整体居中于原点附近,底平面大致落在 Z=0(站点用 `fitCamera` 自动取景)。
-- 只返回模型 Group:**不要**添加灯光、相机、地面(站点统一提供)。
-- 只允许依赖 `three` 与 `./shared.js`,不引入 CSG/布尔等额外库;布尔效果用几何叠加或 `ExtrudeGeometry` 轮廓表达。
-
-## 3. shared.js 工具
-
-| 函数 | 用途 |
-|------|------|
-| `mat(color, opts)` | 创建 `MeshStandardMaterial`;opts 支持 roughness/metalness/transmission/transparent/opacity/emissive |
-| `mesh(parent, geometry, material, cfg)` | 加网格;cfg 支持 name/position/rotation/scale |
-| `box(parent, material, w, h, d, cfg)` | 立方体 |
-| `sphere(parent, material, cfg)` | 球体(cfg.radius/widthSegments/heightSegments) |
-| `cylinder(parent, material, rTop, rBottom, h, cfg)` | 圆柱 |
-| `cone(parent, material, radius, height, cfg)` | 锥体 |
-| `fitCamera(obj, fov)` | 计算包围球并返回取景参数(站点用) |
-| `triangleCount(obj)` | 统计三角面 |
-
-## 4. 材质
-
-- 相同用途复用同一材质实例,避免在循环中创建大量重复材质。
-- 使用标准 PBR 通道:Base Color、Metalness、Roughness;金属件用高 metalness + 适中 roughness。
-- 颜色从源素材取值时,注意 Blender sRGB 与 three.js 默认色彩空间的差异(可用 `THREE.Color` 处理)。
-- 半透明用 `transparent + opacity`;`MeshStandardMaterial` 不支持 transmission。
-
-## 5. 几何与细节预算
-
-细节按视觉贡献分三层:
-
-| 层级 | 示例 | 实现建议 |
-|---|---|---|
-| 一级轮廓 | 屋顶、猫耳、五角星外形 | 必须使用真实几何 |
-| 二级结构 | 斗拱、眼睑、浮雕边框 | 中等面数,近景可见 |
-| 三级表面 | 门钉、压印线 | 严格限量 |
-
-性能预算(硬性):
-
-- 单个模型三角面 < 100k;
-- 材质数量 ≤ 10;
-- 小构件用低分段(8-16),主体适中(24-48);
-- 重复构件必须用循环,不要手写 N 份副本。
-
-## 6. 命名
-
-网格名用"位置 + 构件 + 序号",例如:
-
-```text
-下檐瓦垄_03
-左前爪尖_2
-果点_7
-```
-
-不要用自动生成的 `Cube.001` 之类名称。
-
-## 7. 验证清单
-
-### 提交前
+## 验证与发布
 
 ```bash
+npm run model:build
+npm run model:validate
+npm run model:package
 npm test
 npm run build
+npm run test:browser
 git diff --check
 ```
 
-同时人工确认:
+同时人工检查 Blender 预览与网页 GLB：轮廓、连接、叶片朝向、纹理接缝、反光、阴影以及移动端取景。
 
-- 模型位于正确原点,Z=0 底面;
-- 没有意外隐藏的对象;
-- 材质没有丢失或变成默认灰色;
-- 每个网格都有中文 name;
-- 三角面和材质数符合预算。
+Release 上传版本化文件和 SHA-256。Pages 使用同一构建中的 GLB，发布链路直接部署，不依赖 `GITHUB_TOKEN` 创建 Release 后再次触发工作流。
 
-### 测试
-
-`tests/models.test.js` 覆盖每个模型:
-
-- 可构建且三角面 > 0、< 100k;
-- 全部网格具名且材质非空。
-
-## 8. CI 与发布
-
-- `validate.yml`:依赖安装 → 语法检查 → 模型测试 → 站点构建 → 拒绝误提交构建产物;
-- `pages.yml`:依赖安装 → 测试 → 构建 → 校验 `dist/index.html` → 部署 GitHub Pages。
-
-## 9. 新增模型步骤
-
-1. 在 `src/models/` 新建 `xxx.js`,导出 `buildXxx()`。
-2. 复用 `shared.js` 工具与材质工厂。
-3. 在 `site/main.js` 的 `MODELS` 数组注册(名称、描述、标签、构建函数)。
-4. 在 `tests/models.test.js` 注册模型。
-5. 运行 `npm test` 与 `npm run build`,浏览器人工确认。
+`src/models/*.js` 和对应 Node 测试属于历史实现，不能作为 Blender 新资产质量通过的依据。

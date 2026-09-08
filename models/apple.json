@@ -1,0 +1,10 @@
+{
+  "id": "apple",
+  "version": "1.0.0",
+  "name": "红苹果",
+  "blenderVersion": "4.5.3",
+  "seed": 20260908,
+  "triangleBudget": 100000,
+  "materialBudget": 10,
+  "textureSize": 2048
+}

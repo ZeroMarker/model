@@ -1,0 +1,79 @@
+name: Build Blender Asset
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        default: ''
+    outputs:
+      tag:
+        description: Versioned model artifact name
+        value: ${{ jobs.build.outputs.tag }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Validate release version
+        id: version
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          config = json.load(open('models/apple.json'))
+          tag = f"apple-{config['version']}"
+          requested = os.environ['RELEASE_TAG']
+          if requested and requested != tag:
+              raise SystemExit(f'Tag {requested} does not match model version {tag}')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'tag={tag}\n')
+          PY
+      - name: Install JavaScript dependencies and browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libgl1
+      - name: Cache pinned Blender
+        uses: actions/cache@v4
+        with:
+          path: .tools
+          key: blender-linux-x64-4.5.3-975c58fc
+      - name: Install Blender (verified SHA-256)
+        run: bash scripts/install-blender.sh
+      - name: Build apple, export GLB, render preview
+        run: npm run model:build
+      - name: Validate glTF and package release
+        run: |
+          npm run model:validate
+          npm run model:package
+      - name: Test and build website
+        run: |
+          npm test
+          npm run build
+          npm run test:browser
+      - name: Upload versioned model assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.tag }}
+          path: |
+            output/${{ steps.version.outputs.tag }}.*
+            output/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload site with the same GLB
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist

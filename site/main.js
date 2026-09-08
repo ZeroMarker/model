@@ -1,132 +1,291 @@
-// 站点入口:为每个模型卡片创建一个 Three.js 渲染器,实时构建模型
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildApple } from '../src/models/apple.js';
-import { buildTiananmen } from '../src/models/tiananmen.js';
-import { buildMaodieCat } from '../src/models/maodie_cat.js';
-import { buildIronCross } from '../src/models/iron_cross.js';
-import { buildMedalOfRepublic } from '../src/models/medal_of_republic.js';
-import { fitCamera } from '../src/models/shared.js';
+import "./style.css";
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import config from "../models/apple.json";
 
-const MODELS = [
-  {
-    id: 'tiananmen',
-    name: '天安门城楼',
-    desc: '中国标志性建筑,重檐歇山顶设计,包含城墙、城楼、华表、金水桥等元素。',
-    tags: ['建筑', '中国风', '硬表面'],
-    build: buildTiananmen,
-  },
-  {
-    id: 'maodie_cat',
-    name: '圆头耄耋(橘猫)',
-    desc: '网络热梗角色,精细化模型包含圆头脸颊、飞机耳、哈气露齿、竖瞳、虎斑纹等细节。',
-    tags: ['角色', '动物', '网络热梗'],
-    build: buildMaodieCat,
-  },
-  {
-    id: 'apple',
-    name: '红苹果',
-    desc: '亮红色苹果水果,蜡质光泽果皮,包含果洼凹陷、高光斑、果点、微弯果柄与叶片等细节。',
-    tags: ['水果', '自然', '道具', '程序化'],
-    build: buildApple,
-  },
-  {
-    id: 'iron_cross',
-    name: '铁十字勋章',
-    desc: '铁十字勋章,含历史细节:十字主体、中心圆盘、日期与橡叶装饰。',
-    tags: ['勋章', '历史', '硬表面'],
-    build: buildIronCross,
-  },
-  {
-    id: 'medal_of_republic',
-    name: '共和国勋章',
-    desc: '共和国勋章,五星轮廓、中心浮雕与环绕麦穗装饰。',
-    tags: ['勋章', '国徽', '浮雕'],
-    build: buildMedalOfRepublic,
-  },
-];
+const tag = `apple-${config.version}`;
+const assetBase = `${import.meta.env.BASE_URL}models/`;
+const canvas = document.querySelector("#viewer");
+const panel = document.querySelector("#viewer-panel");
+const loading = document.querySelector("#loading");
+const loadingText = document.querySelector("#loading-text");
+const rotate = document.querySelector("#rotate");
+const reset = document.querySelector("#reset");
+const fullscreen = document.querySelector("#fullscreen");
+const poster = document.querySelector("#poster");
+poster.src = `${assetBase}${tag}.png`;
+document.querySelector("#version").textContent = `v${config.version}`;
+document.querySelector("#download").href = `${assetBase}${tag}.glb`;
+document.querySelector("#download").download = `${tag}.glb`;
+document.querySelector("#release").href =
+  `https://github.com/ZeroMarker/model/releases/tag/${tag}`;
 
-function createCard(model) {
-  const card = document.createElement('div');
-  card.className = 'model-card';
-  card.innerHTML = `
-    <canvas class="model-viewer" id="view-${model.id}"></canvas>
-    <div class="model-info">
-      <h2>${model.name}</h2>
-      <p>${model.desc}</p>
-      <div class="tags">${model.tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div>
-    </div>
-  `;
-  document.getElementById('models').appendChild(card);
-  return card.querySelector('canvas');
+function showError(error) {
+  panel.classList.add("failed");
+  poster.hidden = false;
+  loading.hidden = false;
+  loadingText.textContent =
+    "交互模型暂时无法加载。你仍可查看预览或下载模型，刷新页面后重试。";
+  for (const button of [rotate, reset, fullscreen]) button.disabled = true;
+  console.error("Apple viewer:", error);
 }
 
-function mountViewer(canvas, build) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0xf0f0f0, 1);
-
+async function mount() {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true,
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0xe9e7dd, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
   const scene = new THREE.Scene();
-
-  const group = build();
-  scene.add(group);
-
-  // 自动取景
-  const fit = fitCamera(group);
-  const camera = new THREE.PerspectiveCamera(40, canvas.clientWidth / canvas.clientHeight, 0.1, fit.distance * 4 + 100);
-  camera.position.copy(fit.center).add(new THREE.Vector3(fit.distance, fit.distance * 0.5, fit.distance));
-  camera.lookAt(fit.center);
-
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.01, 100);
   const controls = new OrbitControls(camera, canvas);
-  controls.target.copy(fit.center);
   controls.enableDamping = true;
-  controls.autoRotate = true;
-  controls.autoRotateSpeed = 1.2;
-
-  // 灯光:主光 + 补光 + 环境反射(RoomEnvironment 让金属材质有正确高光)
+  controls.enablePan = false;
+  controls.minPolarAngle = 0.2;
+  controls.maxPolarAngle = Math.PI * 0.53;
+  controls.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  controls.autoRotateSpeed = 0.65;
+  const updateRotateLabel = () => {
+    rotate.textContent = controls.autoRotate ? "暂停旋转" : "自动旋转";
+    rotate.setAttribute("aria-pressed", String(controls.autoRotate));
+  };
+  updateRotateLabel();
+  const environmentScene = new RoomEnvironment();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  sun.position.set(8, 12, 10);
-  scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xfff4e0, 0.7);
-  fill.position.set(-6, 4, -4);
+  const environment = pmrem.fromScene(environmentScene, 0.04);
+  scene.environment = environment.texture;
+  environmentScene.dispose();
+  pmrem.dispose();
+  const key = new THREE.DirectionalLight(0xffecd6, 3.1);
+  key.position.set(-3, 6, 4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.radius = 5;
+  key.shadow.blurSamples = 8;
+  Object.assign(key.shadow.camera, {
+    left: -3,
+    right: 3,
+    top: 3,
+    bottom: -3,
+    near: 0.1,
+    far: 20,
+  });
+  key.shadow.normalBias = 0.018;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xe6eeff, 1.4);
+  fill.position.set(4, 2, -1);
   scene.add(fill);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+  scene.add(new THREE.HemisphereLight(0xfff8e7, 0xd6cbb5, 1.0));
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(200, 200),
+    new THREE.ShadowMaterial({ opacity: 0.14 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.01;
+  ground.receiveShadow = true;
+  scene.add(ground);
 
-  function resize() {
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (canvas.width !== w || canvas.height !== h) {
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-    }
-  }
-
-  function animate() {
-    resize();
+  let visible = true;
+  let ready = false;
+  let needsRender = true;
+  controls.addEventListener("change", () => {
+    needsRender = true;
+  });
+  let disposed = false;
+  let model;
+  const center = new THREE.Vector3();
+  let radius = 1;
+  let modelBounds;
+  const render = () => {
+    if (disposed || !visible || document.hidden || !ready) return;
     controls.update();
-    renderer.render(scene, camera);
-    requestAnimationFrame(animate);
-  }
-  animate();
-  return renderer;
-}
-
-for (const model of MODELS) {
-  const canvas = createCard(model);
+    if (needsRender) {
+      renderer.render(scene, camera);
+      needsRender = false;
+    }
+  };
+  const fit = () => {
+    const vertical = THREE.MathUtils.degToRad(camera.fov / 2);
+    const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
+    const direction = new THREE.Vector3(2.7, 1.5, 5.5).normalize();
+    const right = new THREE.Vector3()
+      .crossVectors(camera.up, direction)
+      .normalize();
+    const up = new THREE.Vector3().crossVectors(direction, right).normalize();
+    let distance = 0;
+    for (const x of [modelBounds.min.x, modelBounds.max.x]) {
+      for (const y of [modelBounds.min.y, modelBounds.max.y]) {
+        for (const z of [modelBounds.min.z, modelBounds.max.z]) {
+          const corner = new THREE.Vector3(x, y, z).sub(center);
+          distance = Math.max(
+            distance,
+            corner.dot(direction) +
+              Math.max(
+                Math.abs(corner.dot(right)) / Math.tan(horizontal),
+                Math.abs(corner.dot(up)) / Math.tan(vertical),
+              ),
+          );
+        }
+      }
+    }
+    distance *= 1.12;
+    camera.position.copy(center).addScaledVector(direction, distance);
+    camera.near = Math.max(0.01, radius / 100);
+    camera.far = distance + radius * 20;
+    camera.updateProjectionMatrix();
+    controls.target.copy(center);
+    controls.minDistance = radius * 1.5;
+    controls.maxDistance = distance * 2.5;
+    controls.update();
+    controls.saveState();
+  };
+  let previousWidth = 0;
+  let previousHeight = 0;
+  const resizeObserver = new ResizeObserver(() => {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (
+      !width ||
+      !height ||
+      (width === previousWidth && height === previousHeight)
+    )
+      return;
+    needsRender = true;
+    previousWidth = width;
+    previousHeight = height;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    if (ready) fit();
+  });
+  resizeObserver.observe(panel);
+  const synchronizeLoop = () =>
+    renderer.setAnimationLoop(
+      visible && !document.hidden && ready && !disposed ? render : null,
+    );
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    synchronizeLoop();
+  });
+  observer.observe(panel);
+  document.addEventListener("visibilitychange", synchronizeLoop);
+  const textures = new Set();
+  const disposeObject = (object) =>
+    object.traverse((child) => {
+      if (!child.isMesh) return;
+      child.geometry.dispose();
+      for (const material of Array.isArray(child.material)
+        ? child.material
+        : [child.material]) {
+        for (const value of Object.values(material))
+          if (value?.isTexture) textures.add(value);
+        material.dispose();
+      }
+    });
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    renderer.setAnimationLoop(null);
+    resizeObserver.disconnect();
+    observer.disconnect();
+    document.removeEventListener("visibilitychange", synchronizeLoop);
+    controls.dispose();
+    disposeObject(scene);
+    for (const texture of textures) texture.dispose();
+    environment.dispose();
+    key.shadow.dispose();
+    renderer.dispose();
+  };
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) dispose();
+  });
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    dispose();
+    showError(new Error("WebGL context lost"));
+  });
   try {
-    mountViewer(canvas, model.build);
-  } catch (err) {
-    canvas.style.background = '#fdeaea';
-    const parent = canvas.closest('.model-card');
-    const info = parent.querySelector('.model-info');
-    const warn = document.createElement('p');
-    warn.style.color = '#b91c1c';
-    warn.textContent = `模型构建失败:${err.message}`;
-    info.appendChild(warn);
-    console.error(`[${model.id}]`, err);
+    const response = await fetch(`${assetBase}apple.json`).then((response) => {
+      if (!response.ok)
+        throw new Error(`Model manifest HTTP ${response.status}`);
+      return response.json();
+    });
+    if (response.tag !== tag)
+      throw new Error("Model manifest version mismatch");
+    if (disposed) return;
+    const gltf = await new GLTFLoader().loadAsync(
+      `${assetBase}${tag}.glb`,
+      (event) => {
+        if (event.total)
+          loadingText.textContent = `正在加载模型 ${Math.round((event.loaded / event.total) * 100)}%`;
+      },
+    );
+    model = gltf.scene;
+    if (disposed) {
+      disposeObject(model);
+      for (const texture of textures) texture.dispose();
+      return;
+    }
+    model.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+    scene.add(model);
+    const bounds = new THREE.Box3().setFromObject(model);
+    modelBounds = bounds;
+    const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+    center.copy(sphere.center);
+    radius = sphere.radius;
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    fit();
+    const number = new Intl.NumberFormat("zh-CN");
+    document.querySelector("#triangles").textContent = number.format(
+      response.triangles,
+    );
+    document.querySelector("#materials").textContent =
+      `${response.materials} 种 PBR`;
+    document.querySelector("#file-size").textContent =
+      `${(response.bytes / 1024 / 1024).toFixed(2)} MB`;
+    ready = true;
+    canvas.classList.add("ready");
+    loading.hidden = true;
+    for (const button of [rotate, reset, fullscreen]) button.disabled = false;
+    if (!panel.requestFullscreen) fullscreen.hidden = true;
+    synchronizeLoop();
+    render();
+  } catch (error) {
+    dispose();
+    throw error;
   }
+  rotate.addEventListener("click", () => {
+    controls.autoRotate = !controls.autoRotate;
+    updateRotateLabel();
+  });
+  controls.addEventListener("start", () => {
+    controls.autoRotate = false;
+    updateRotateLabel();
+  });
+  reset.addEventListener("click", () => {
+    controls.reset();
+  });
+  fullscreen.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await panel.requestFullscreen();
+    } catch (error) {
+      console.warn("Fullscreen unavailable:", error);
+    }
+  });
 }
+mount().catch(showError);
