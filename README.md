@@ -67,6 +67,8 @@ npm run preview
 
 详细约定见 [docs/modeling_best_practices.md](docs/modeling_best_practices.md)。
 
+工具选型见 [Three.js 与 Blender：生成 3D 模型比较](docs/threejs_vs_blender.md)。
+
 ## 许可证
 
 MIT License
