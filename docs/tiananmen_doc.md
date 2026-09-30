@@ -1,11 +1,17 @@
 # 天安门城楼3D模型文档
 
+> **历史文档 — 题材资料，未迁移为正式资产。**
+> 本文描述的是 `0de374f` 之前的 Three.js 浏览器实时建模实现。仓库当前只发布 Blender 资产
+> [`apple-1.0.0`](apple_doc.md)，天安门模型不在网页展示站，也不出现在任何 Release 中。
+> 下文结构、尺寸与材质表仅供日后迁移到 Blender 时参考，描述的不是当前仓库的正式资产。
+> 相关约定见 [项目架构](project_documentation.md)。
+
 ## 基本信息
 
 | 项目 | 内容 |
 |------|------|
-| 源文件 | `blender/create_tiananmen.py`(Blender 版) |
-| 网页版 | `src/models/tiananmen.js` |
+| 源文件 | `blender/create_tiananmen.py`（Blender 版，已在 `0de374f` 删除） |
+| 网页版 | `src/models/tiananmen.js`（历史实现，保留但不参与构建） |
 | 构建函数 | `buildTiananmen()` → `THREE.Group` |
 | 生成方式 | Three.js 浏览器实时程序化建模 |
 
@@ -82,7 +88,9 @@
 
 **本模型为简化艺术版本**，主要用于学习和展示，省略了部分精细雕刻和政治元素。
 
-## 后续优化方向
+## 迁移到 Blender 的待办（当前未进行）
+
+如果日后要把天安门做成正式资产，需按 [建模约定](modeling_best_practices.md) 重做：重建 Blender 源脚本、生成可导出的 PBR 贴图、导出 GLB 并通过 glTF Validator 与浏览器加载测试。下列条目原为 Three.js 版本的优化方向：
 
 - [ ] 添加城楼内部结构
 - [ ] 细化华表雕刻（云板、望天吼）

@@ -17,6 +17,12 @@ const fullscreen = document.querySelector("#fullscreen");
 const poster = document.querySelector("#poster");
 poster.src = `${assetBase}${tag}.png`;
 document.querySelector("#version").textContent = `v${config.version}`;
+// Version and year are derived from the config so a version bump cannot leave
+// stale text in the page chrome.
+document
+  .querySelector('meta[name="description"]')
+  ?.setAttribute("content", `在 Blender 中制作，在浏览器中探索。红苹果 ${config.version}：可下载的开源 3D 资产。`);
+document.querySelector("#year").textContent = String(new Date().getFullYear());
 document.querySelector("#download").href = `${assetBase}${tag}.glb`;
 document.querySelector("#download").download = `${tag}.glb`;
 document.querySelector("#release").href =
@@ -78,6 +84,9 @@ async function mount() {
     near: 0.1,
     far: 20,
   });
+  // WebGLShadowMap only refreshes this on the first frame it allocates a map,
+  // so update it explicitly. Changing these bounds later would otherwise be ignored.
+  key.shadow.camera.updateProjectionMatrix();
   key.shadow.normalBias = 0.018;
   scene.add(key);
   const fill = new THREE.DirectionalLight(0xe6eeff, 1.4);
@@ -112,10 +121,17 @@ async function mount() {
       needsRender = false;
     }
   };
+  // Resizing must not discard the angle the user orbited to: keep the current
+  // view direction and only re-solve the framing distance for the new aspect.
+  let fitted = false;
   const fit = () => {
     const vertical = THREE.MathUtils.degToRad(camera.fov / 2);
     const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
-    const direction = new THREE.Vector3(2.7, 1.5, 5.5).normalize();
+    const offset = camera.position.clone().sub(controls.target);
+    const direction =
+      fitted && offset.lengthSq() > 1e-9
+        ? offset.normalize()
+        : new THREE.Vector3(2.7, 1.5, 5.5).normalize();
     const right = new THREE.Vector3()
       .crossVectors(camera.up, direction)
       .normalize();
@@ -145,7 +161,12 @@ async function mount() {
     controls.minDistance = radius * 1.5;
     controls.maxDistance = distance * 2.5;
     controls.update();
-    controls.saveState();
+    // The reset baseline is the initial framing. Re-saving it on every resize
+    // would make "reset view" drift toward whatever angle the user last orbited.
+    if (!fitted) {
+      fitted = true;
+      controls.saveState();
+    }
   };
   let previousWidth = 0;
   let previousHeight = 0;

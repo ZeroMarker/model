@@ -85,7 +85,7 @@ tests/browser/             实际 GLB 加载与交互测试
 .github/workflows/         构建、验证、Release、Pages
 ```
 
-详细说明：[苹果模型](docs/apple_doc.md) · [建模约定](docs/modeling_best_practices.md) · [工作流](.github/WORKFLOWS.md)
+详细说明：[项目架构](docs/project_documentation.md) · [苹果模型](docs/apple_doc.md) · [建模约定](docs/modeling_best_practices.md) · [工作流](.github/WORKFLOWS.md)
 
 ## 许可证
 

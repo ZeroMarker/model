@@ -13,7 +13,7 @@
 | 展示 | `site/main.js` | GLTFLoader、PBR 灯光、取景、交互、资源释放 |
 | 发布 | `.github/workflows/` | 构建、验证、Release、Pages 部署 |
 
-网页通过 `BASE_URL` 加载同源 `models/apple-1.0.0.glb` 和 `models/apple.json`，支持 GitHub Pages 的 `/model/` 子路径。展示层使用 Y-up、响应式取景，尺寸变化由 ResizeObserver 处理。模型不在视口内或标签页隐藏时停止渲染；减少动态效果偏好关闭自动旋转。
+网页通过 `BASE_URL` 加载同源 `models/apple-1.0.0.glb`（三维模型）、`models/apple-1.0.0.png`（加载前封面）和 `models/apple.json`（版本与几何元数据），支持 GitHub Pages 的 `/model/` 子路径。版本号统一来自 `models/apple.json`，页面在运行时校验 `apple.json` 的 `tag` 与之一致，不匹配即报错。展示层使用 Y-up、响应式取景，尺寸变化由 ResizeObserver 处理。模型不在视口内或标签页隐藏时停止渲染；减少动态效果偏好关闭自动旋转。
 
 ## 发布资产
 
@@ -23,6 +23,6 @@ main 推送构建开发展示；`apple-*` 标签创建版本 Release 并部署�
 
 ## 历史实现
 
-仓库之前使用 Three.js 在浏览器实时构建五个简化模型，源码仍保留在 `src/models/`。天安门、橘猫、勋章等旧文档描述历史实现；当前 Blender 资产仅包含苹果，其余题材尚未迁移。
+仓库之前使用 Three.js 在浏览器实时构建五个简化模型，源码仍保留在 `src/models/`。当前 Blender 资产仅包含苹果，其余题材（天安门、橘猫、勋章等）尚未迁移，其文档已标注为历史资料：`tiananmen_doc.md`、`maodie_cat_doc.md`；勋章与铁十字没有独立文档，规格仅存在于 `src/models/medal_of_republic.js` 和 `iron_cross.js`。
 
 操作说明见 [README](../README.md)，苹果结构见 [apple_doc.md](apple_doc.md)。

@@ -1,11 +1,17 @@
 # 圆头耄耋（橘猫）3D模型文档
 
+> **历史文档 — 题材资料，未迁移为正式资产。**
+> 本文描述的是 `0de374f` 之前的 Three.js 浏览器实时建模实现。仓库当前只发布 Blender 资产
+> [`apple-1.0.0`](apple_doc.md)，橘猫模型不在网页展示站，也不出现在任何 Release 中。
+> 下文结构、尺寸与材质表仅供日后迁移到 Blender 时参考，描述的不是当前仓库的正式资产。
+> 相关约定见 [项目架构](project_documentation.md)。
+
 ## 基本信息
 
 | 项目 | 内容 |
 |------|------|
-| 源文件 | `blender/maodie_cat_detail.py`(Blender 细化版) |
-| 网页版 | `src/models/maodie_cat.js` |
+| 源文件 | `blender/maodie_cat_detail.py`（Blender 细化版，已在 `0de374f` 删除） |
+| 网页版 | `src/models/maodie_cat.js`（历史实现，保留但不参与构建） |
 | 构建函数 | `buildMaodieCat()` → `THREE.Group` |
 | 生成方式 | Three.js 浏览器实时程序化建模 |
 
@@ -122,7 +128,9 @@
 
 > "从来没有一只猫这么令人讨厌，哈气，脊背龙，飞机耳，喂不熟，主动攻击饲主"
 
-## 后续优化方向
+## 迁移到 Blender 的待办（当前未进行）
+
+如果日后要把橘猫做成正式资产，需按 [建模约定](modeling_best_practices.md) 重做：重建 Blender 源脚本、用可导出的 PBR 贴图替代程序化毛发材质、导出 GLB 并通过 glTF Validator 与浏览器加载测试。下列条目原为 Three.js 版本的优化方向：
 
 ### 建模优化
 - [ ] 添加毛发质感

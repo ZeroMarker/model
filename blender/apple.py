@@ -17,7 +17,7 @@ CONFIG = json.loads((ROOT / "models/apple.json").read_text())
 TAU = math.tau
 
 
-def material(name, color, roughness, coat=0):
+def material(name, color, roughness, coat=0, cull=True):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     shader = mat.node_tree.nodes.get("Principled BSDF")
@@ -26,6 +26,10 @@ def material(name, color, roughness, coat=0):
     shader.inputs['Coat Weight'].default_value = coat
     shader.inputs['Coat Roughness'].default_value = 0.22
     mat.diffuse_color = (*color, 1)
+    # Closed solids can be backface culled, halving the shaded fragments.
+    # Without this the exporter emits doubleSided: true for every material.
+    # The calyx sepals are single open quads, so they must stay double sided.
+    mat.use_backface_culling = cull
     return mat
 
 
@@ -194,9 +198,10 @@ def build(folder):
     skin_textures(skin, folder)
     stem = material('果柄 · 木质棕', (.095, .037, .012), .78)
     cut = material('果柄切口', (.29, .15, .06), .86)
-    leaf = material('叶片 · 深绿', (.038, .15, .009), .43, .12)
+    # A little clearcoat is enough to read as waxy; more washes the leaf out to grey.
+    leaf = material('叶片 · 深绿', (.038, .15, .009), .66, .03)
     vein = material('叶脉 · 黄绿', (.14, .24, .032), .55)
-    calyx = material('花萼 · 干褐', (.06, .022, .008), .9)
+    calyx = material('花萼 · 干褐', (.06, .022, .008), .9, cull=False)
     # Leaf color is a portable image texture, with a lighter center and organic mottling.
     v, u = np.mgrid[0:512, 0:1024].astype(np.float32)
     u /= 1023
@@ -217,7 +222,14 @@ def build(folder):
     for j in range(9):
         angle = TAU * j / 9
         ridge = [Vector(p) + Vector((math.cos(angle), math.sin(angle), 0)) * (.054 * (1 - .43 * t)) for p, t in zip(points, np.linspace(0, 1, 40))]
-        tube(f'果柄纵纹_{j}', ridge, [.0015] * len(ridge), cut, 5)
+        # Thick enough to survive a 1200px render; thinner ridges read as noise.
+        tube(f'果柄纵纹_{j}', ridge, [.0035] * len(ridge), cut, 5)
+    # Petiole: bridges the stem tip to the leaf base so the blade is carried by
+    # the stem instead of touching it at a single point.
+    blade_root = Vector((.045, .012, 2.105))
+    tip = Vector(points[-1])
+    petiole = [tip.lerp(blade_root, t) + Vector((0, 0, .028 * math.sin(math.pi * t))) for t in np.linspace(0, 1, 12)]
+    tube('叶柄 · 连接果柄与叶片', petiole, np.linspace(.021, .011, 12), stem, 10)
     build_leaf(leaf, vein)
     for j in range(5):
         a = TAU * j / 5
@@ -294,8 +306,10 @@ def main():
         obj.data.calc_loop_triangles()
         triangles += len(obj.data.loop_triangles)
     materials = {mat.name for obj in objects for mat in obj.data.materials}
-    assert 0 < triangles < CONFIG['triangleBudget'], triangles
-    assert len(materials) <= CONFIG['materialBudget'], materials
+    if not 0 < triangles < CONFIG['triangleBudget']:
+        raise SystemExit(f'Triangle budget exceeded: {triangles}')
+    if len(materials) > CONFIG['materialBudget']:
+        raise SystemExit(f'Material budget exceeded: {sorted(materials)}')
     bpy.ops.object.select_all(action='DESELECT')
     for obj in objects:
         obj.select_set(True)

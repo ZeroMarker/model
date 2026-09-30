@@ -10,6 +10,12 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def require(condition, message):
+    """Release gates must not be `assert`: `python3 -O` strips asserts silently."""
+    if not condition:
+        raise ValueError(message)
+
+
 def package(output, public):
     config = json.loads((ROOT / 'models/apple.json').read_text())
     tag = f"apple-{config['version']}"
@@ -20,26 +26,26 @@ def package(output, public):
             raise ValueError(f'Missing or empty artifact: {path}')
     blob = (output / names[0]).read_bytes()
     magic, version, size = struct.unpack_from('<4sII', blob)
-    assert magic == b'glTF' and version == 2 and size == len(blob), 'Invalid GLB header'
+    require(magic == b'glTF' and version == 2 and size == len(blob), 'Invalid GLB header')
     length, chunk_type = struct.unpack_from('<II', blob, 12)
-    assert chunk_type == 0x4E4F534A, 'Missing glTF JSON chunk'
+    require(chunk_type == 0x4E4F534A, 'Missing glTF JSON chunk')
     gltf = json.loads(blob[20:20 + length])
-    assert gltf.get('meshes') and gltf.get('materials') and gltf.get('images'), 'Missing geometry/materials/textures'
-    assert not gltf.get('cameras'), 'Studio camera must not be exported'
-    assert 'KHR_lights_punctual' not in gltf.get('extensions', {}), 'Studio lights must not be exported'
+    require(gltf.get('meshes') and gltf.get('materials') and gltf.get('images'), 'Missing geometry/materials/textures')
+    require(not gltf.get('cameras'), 'Studio camera must not be exported')
+    require('KHR_lights_punctual' not in gltf.get('extensions', {}), 'Studio lights must not be exported')
     exported_triangles = sum(gltf['accessors'][primitive['indices']]['count'] // 3
                              for mesh in gltf['meshes'] for primitive in mesh['primitives'])
-    assert 0 < exported_triangles < config['triangleBudget'], 'Exported triangle budget exceeded'
-    assert len(gltf['materials']) <= config['materialBudget'], 'Exported material budget exceeded'
+    require(0 < exported_triangles < config['triangleBudget'], 'Exported triangle budget exceeded')
+    require(len(gltf['materials']) <= config['materialBudget'], 'Exported material budget exceeded')
     for collection in ['buffers', 'images']:
-        assert all('uri' not in item for item in gltf.get(collection, [])), 'GLB must be self-contained'
-    assert (output / names[1]).read_bytes()[:7] == b'BLENDER', 'Invalid .blend file'
-    assert (output / names[2]).read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', 'Invalid preview PNG'
+        require(all('uri' not in item for item in gltf.get(collection, [])), 'GLB must be self-contained')
+    require((output / names[1]).read_bytes()[:7] == b'BLENDER', 'Invalid .blend file')
+    require((output / names[2]).read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', 'Invalid preview PNG')
     manifest = json.loads((output / names[3]).read_text())
-    assert manifest['triangles'] == exported_triangles, 'Triangle metadata mismatch'
-    assert manifest['tag'] == tag and manifest['version'] == config['version'], 'Version mismatch'
-    assert 0 < manifest['triangles'] < config['triangleBudget'], 'Triangle budget exceeded'
-    assert manifest['materials'] <= config['materialBudget'], 'Material budget exceeded'
+    require(manifest['triangles'] == exported_triangles, 'Triangle metadata mismatch')
+    require(manifest['tag'] == tag and manifest['version'] == config['version'], 'Version mismatch')
+    require(0 < manifest['triangles'] < config['triangleBudget'], 'Triangle budget exceeded')
+    require(manifest['materials'] <= config['materialBudget'], 'Material budget exceeded')
     manifest['bytes'] = len(blob)
     manifest['sha256'] = {name: hashlib.sha256((output / name).read_bytes()).hexdigest() for name in names[:3]}
     (output / names[3]).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
