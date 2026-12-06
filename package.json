@@ -7,9 +7,10 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "model:build": "blender --background --python-exit-code 1 --python blender/apple.py -- --output output",
+    "model:build": "node scripts/build-models.mjs",
     "model:package": "python3 scripts/package-model.py",
     "model:validate": "node scripts/validate-glb.mjs",
+    "model:forma": "mkdir -p output/forma && npx -y forma-3d eval --strict --scene --out output/forma/apple-forma.glb --render output/forma/apple-forma.png --view quad --size 1200 --draw output/forma/apple-forma.svg forma/apple.forma",
     "test:browser": "playwright test"
   },
   "repository": {

@@ -1,10 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { PNG } from "pngjs";
-const config = JSON.parse(
-  readFileSync(new URL("../../models/apple.json", import.meta.url)),
+
+const registry = JSON.parse(
+  readFileSync(new URL("../../models/index.json", import.meta.url), "utf8"),
 );
-const tag = `apple-${config.version}`;
+const defaultEntry = registry.models.find(
+  (entry) => entry.id === registry.defaultModel,
+);
+const config = JSON.parse(
+  readFileSync(new URL(`../../${defaultEntry.config}`, import.meta.url), "utf8"),
+);
+const tag = `${config.id}-${config.version}`;
 
 for (const device of [
   {
@@ -45,6 +52,13 @@ for (const device of [
     await expect(page.locator("#rotate")).toHaveAttribute(
       "aria-pressed",
       "false",
+    );
+    // Keyboard accessibility: Space on focused canvas toggles auto-rotate.
+    await page.locator("#viewer").focus();
+    await page.keyboard.press("Space");
+    await expect(page.locator("#rotate")).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
     await page.locator("#reset").click();
     await expect(page.locator("#download")).toHaveAttribute(

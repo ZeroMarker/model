@@ -25,38 +25,43 @@
       >
     </header>
     <main>
+      <nav
+        class="model-switcher"
+        id="model-switcher"
+        aria-label="模型切换"
+        hidden
+      ></nav>
       <section class="intro" aria-labelledby="title">
         <div class="intro-top">
           <span class="eyebrow">THE OBJECT COLLECTION</span
-          ><span class="edition">001 / 自然造物</span>
+          ><span class="edition" id="edition">001 / 自然造物</span>
         </div>
         <div class="intro-line">
           <h1 id="title">一颗<span>红苹果。</span></h1>
-          <p class="intro-copy">
+          <p class="intro-copy" id="intro-copy">
             从一抹果红，到一片叶脉。<br />把日常的小事物，做得更真实一点。
           </p>
         </div>
       </section>
-      <section class="object-layout" aria-label="苹果模型展示">
+      <section class="object-layout" aria-label="3D 模型展示">
         <div class="viewer-panel" id="viewer-panel">
           <div class="viewer-top">
             <span class="live-label"><i></i> 交互式 3D</span
-            ><span class="viewer-index">APPLE / 001</span>
+            ><span class="viewer-index" id="viewer-index">APPLE / 001</span>
           </div>
           <img
             class="model-poster"
             id="poster"
-            alt="Blender 渲染的红苹果预览"
-            hidden
+            alt="Blender 渲染的模型预览"
           />
           <canvas
             id="viewer"
-            aria-label="红苹果三维模型，可拖动旋转、滚轮缩放"
+            aria-label="红苹果三维模型，可拖动旋转、滚轮缩放，聚焦后支持方向键旋转、空格暂停、R 重置、F 全屏"
             tabindex="0"
           ></canvas>
           <div class="loading" id="loading" role="status">
             <span class="spinner"></span
-            ><span id="loading-text">正在准备这颗苹果…</span>
+            ><span id="loading-text">正在准备模型…</span>
           </div>
           <div class="viewer-bottom">
             <span class="gesture-hint">拖动旋转 <span>·</span> 滚轮缩放</span>
@@ -68,6 +73,7 @@
                 id="fullscreen"
                 type="button"
                 aria-label="全屏查看模型"
+                aria-pressed="false"
                 disabled
               >
                 ⛶
@@ -80,9 +86,9 @@
             <span class="eyebrow">BLENDER ORIGINAL</span
             ><span class="version" id="version">v1.0.0</span>
           </div>
-          <h2>红苹果</h2>
-          <p class="latin">Malus domestica</p>
-          <p class="description">
+          <h2 id="model-name">红苹果</h2>
+          <p class="latin" id="model-latin">Malus domestica</p>
+          <p class="description" id="model-description">
             饱满的果肩，微微凹陷的果洼。蜡质果皮上散落着细小果点，弯曲的木质果柄托起一片带着叶脉的绿叶。
           </p>
           <dl class="specs">
@@ -120,7 +126,7 @@
           <p class="download-note">贴图已嵌入，下载后即可使用。</p>
         </aside>
       </section>
-      <section class="details" aria-label="模型细节">
+      <section class="details" id="details" aria-label="模型细节">
         <article>
           <span class="detail-number">01 / 形态</span>
           <h3>不止是一个球体</h3>

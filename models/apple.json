@@ -1,10 +1,37 @@
 {
   "id": "apple",
   "version": "1.0.0",
+  "index": "001",
+  "category": "自然造物",
   "name": "红苹果",
+  "latin": "Malus domestica",
+  "headlinePrefix": "一颗",
+  "headlineAccent": "红苹果。",
+  "introCopy": "从一抹果红，到一片叶脉。\n把日常的小事物，做得更真实一点。",
+  "description": "饱满的果肩，微微凹陷的果洼。蜡质果皮上散落着细小果点，弯曲的木质果柄托起一片带着叶脉的绿叶。",
+  "highlights": [
+    {
+      "number": "01 / 形态",
+      "title": "不止是一个球体",
+      "copy": "宽肩收底的果型，五瓣轻微起伏，以及上下两端的真实凹陷。"
+    },
+    {
+      "number": "02 / 表面",
+      "title": "让光落在果皮上",
+      "copy": "红黄相间的细纹与点状果斑，配合粗糙度贴图，呈现自然蜡质光泽。"
+    },
+    {
+      "number": "03 / 细节",
+      "title": "一片有脉络的叶子",
+      "copy": "弯曲叶面、细小锯齿与分叉叶脉，连接带有木纹的连续果柄。"
+    }
+  ],
   "blenderVersion": "4.5.3",
   "seed": 20260908,
   "triangleBudget": 100000,
   "materialBudget": 10,
-  "textureSize": 2048
+  "textureSize": 2048,
+  "roughnessTextureSize": 1024,
+  "imageFormat": "JPEG",
+  "imageQuality": 88
 }

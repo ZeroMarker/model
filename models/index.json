@@ -1,0 +1,10 @@
+{
+  "defaultModel": "apple",
+  "models": [
+    {
+      "id": "apple",
+      "config": "models/apple.json",
+      "script": "blender/apple.py"
+    }
+  ]
+}

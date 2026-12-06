@@ -68,6 +68,34 @@ footer {
 .source-link span {
   margin-left: 12px;
 }
+.model-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 20px 0 0;
+}
+.model-switcher[hidden] {
+  display: none;
+}
+.model-tab {
+  border: 1px solid #d8d8cc;
+  border-radius: 3px;
+  background: transparent;
+  color: #6b7064;
+  padding: 6px 12px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.model-tab:hover {
+  background: #faf9f4;
+  color: #252923;
+}
+.model-tab[aria-current="true"] {
+  background: #354d37;
+  border-color: #354d37;
+  color: #fff;
+}
 .intro {
   padding: 52px 0 35px;
 }
@@ -371,6 +399,15 @@ footer {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0.45;
+  transition: opacity 0.45s;
+  pointer-events: none;
+}
+.viewer-panel.ready .model-poster {
+  opacity: 0;
+}
+.viewer-panel.failed .model-poster {
+  opacity: 1;
 }
 .viewer-panel.failed .loading {
   background: #f5f3eccf;
@@ -395,7 +432,35 @@ footer {
   }
 }
 @media (min-width: 1600px) {
-  .intro {
+  .model-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 20px 0 0;
+}
+.model-switcher[hidden] {
+  display: none;
+}
+.model-tab {
+  border: 1px solid #d8d8cc;
+  border-radius: 3px;
+  background: transparent;
+  color: #6b7064;
+  padding: 6px 12px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.model-tab:hover {
+  background: #faf9f4;
+  color: #252923;
+}
+.model-tab[aria-current="true"] {
+  background: #354d37;
+  border-color: #354d37;
+  color: #fff;
+}
+.intro {
     padding-top: 70px;
   }
   .viewer-panel {
@@ -448,7 +513,35 @@ footer {
   .header-note {
     display: none;
   }
-  .intro {
+  .model-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 20px 0 0;
+}
+.model-switcher[hidden] {
+  display: none;
+}
+.model-tab {
+  border: 1px solid #d8d8cc;
+  border-radius: 3px;
+  background: transparent;
+  color: #6b7064;
+  padding: 6px 12px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.model-tab:hover {
+  background: #faf9f4;
+  color: #252923;
+}
+.model-tab[aria-current="true"] {
+  background: #354d37;
+  border-color: #354d37;
+  color: #fff;
+}
+.intro {
     padding: 32px 0 26px;
   }
   .intro-line {

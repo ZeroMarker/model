@@ -20,9 +20,11 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Check source and legacy model tests
+      - name: Check source and model tests
         run: |
           node --check site/main.js
+          node --check scripts/build-models.mjs
+          node --check scripts/validate-glb.mjs
           python3 -m py_compile blender/apple.py scripts/package-model.py
           npm test
           git diff --check

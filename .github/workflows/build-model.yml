@@ -33,11 +33,20 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os
-          config = json.load(open('models/apple.json'))
-          tag = f"apple-{config['version']}"
+          registry = json.load(open('models/index.json'))
+          tags = {}
+          for entry in registry['models']:
+              cfg = json.load(open(entry['config']))
+              tags[f"{cfg['id']}-{cfg['version']}"] = cfg['id']
           requested = os.environ['RELEASE_TAG']
-          if requested and requested != tag:
-              raise SystemExit(f'Tag {requested} does not match model version {tag}')
+          if requested:
+              if requested not in tags:
+                  raise SystemExit(f'Tag {requested} does not match any registered model: {sorted(tags)}')
+              tag = requested
+          else:
+              default_entry = next(e for e in registry['models'] if e['id'] == registry['defaultModel'])
+              default_cfg = json.load(open(default_entry['config']))
+              tag = f"{default_cfg['id']}-{default_cfg['version']}"
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'tag={tag}\n')
           PY
