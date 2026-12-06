@@ -34,6 +34,7 @@ export PATH="$PWD/.tools/blender-4.5.3-linux-x64:$PATH"
 npm run model:build       # Blender 建模、导出、渲染预览 → output/
 npm run model:validate    # Khronos glTF Validator：错误/警告均阻断
 npm run model:package     # ZIP、SHA256SUMS；复制展示资产到 site/public/models/
+npm run model:forma       # 实验：用 Forma 重建苹果原型 → output/forma/
 npm run dev              # 打开控制台打印的 /model/ 地址
 ```
 
@@ -76,6 +77,8 @@ git push origin apple-1.0.0
 ```text
 blender/apple.py            Blender 建模、贴图生成、GLB 导出、预览渲染
 models/apple.json           版本与模型预算（单一来源）
+forma/apple.forma           Forma 版苹果原型脚本（实验，不参与正式资产）
+docs/                       项目文档；入口 docs/README.md
 scripts/install-blender.sh  固定版本与 SHA-256 校验
 scripts/package-model.py   资产检查、发布打包、站点资源准备
 scripts/validate-glb.mjs    Khronos glTF 校验
@@ -85,7 +88,7 @@ tests/browser/             实际 GLB 加载与交互测试
 .github/workflows/         构建、验证、Release、Pages
 ```
 
-详细说明：[项目架构](docs/project_documentation.md) · [苹果模型](docs/apple_doc.md) · [建模约定](docs/modeling_best_practices.md) · [工作流](.github/WORKFLOWS.md)
+详细说明：[文档中心](docs/README.md) · [项目架构](docs/project_documentation.md) · [苹果模型](docs/apple_doc.md) · [建模约定](docs/modeling_best_practices.md) · [工作流](.github/WORKFLOWS.md) · [Forma 资料](docs/forma/README.md) · [Forma 苹果原型](docs/forma/apple.md) · [差距评估](docs/forma/apple-comparison.md)
 
 ## 许可证
 

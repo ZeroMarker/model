@@ -1,5 +1,7 @@
 # Blender 资产建模约定
 
+> [文档中心](README.md) · [项目架构](project_documentation.md)
+
 ## 源码与产物
 
 1. Blender 脚本是建模源；现有文字文档可作为题材与外观参考，不要求复制旧粗模。

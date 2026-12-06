@@ -1,5 +1,7 @@
 # 红苹果 · apple-1.0.0
 
+> [文档中心](README.md) · [项目架构](project_documentation.md) · [建模约定](modeling_best_practices.md)
+
 ## 资产定义
 
 - 源码：`blender/apple.py`

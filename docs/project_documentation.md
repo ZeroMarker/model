@@ -1,5 +1,7 @@
 # 项目架构
 
+> [文档中心](README.md) · [苹果模型](apple_doc.md) · [建模约定](modeling_best_practices.md)
+
 当前主线是 **Blender → GLB → Three.js → GitHub Pages**，首个资产版本为 `apple-1.0.0`。
 
 ## 职责划分
@@ -23,6 +25,6 @@ main 推送构建开发展示；`apple-*` 标签创建版本 Release 并部署�
 
 ## 历史实现
 
-仓库之前使用 Three.js 在浏览器实时构建五个简化模型，源码仍保留在 `src/models/`。当前 Blender 资产仅包含苹果，其余题材（天安门、橘猫、勋章等）尚未迁移，其文档已标注为历史资料：`tiananmen_doc.md`、`maodie_cat_doc.md`；勋章与铁十字没有独立文档，规格仅存在于 `src/models/medal_of_republic.js` 和 `iron_cross.js`。
+仓库之前使用 Three.js 在浏览器实时构建五个简化模型，源码仍保留在 `src/models/`。当前 Blender 资产仅包含苹果，其余题材（天安门、橘猫、勋章等）尚未迁移，其文档已标注为历史资料：[`archive/tiananmen_doc.md`](archive/tiananmen_doc.md)、[`archive/maodie_cat_doc.md`](archive/maodie_cat_doc.md)；勋章与铁十字没有独立文档，规格仅存在于 `src/models/medal_of_republic.js` 和 `iron_cross.js`。
 
-操作说明见 [README](../README.md)，苹果结构见 [apple_doc.md](apple_doc.md)。
+操作说明见 [README](../README.md)，苹果结构见 [apple_doc.md](apple_doc.md)；Forma 原型见 [forma/apple.md](forma/apple.md)，完整文档索引见 [docs/README.md](README.md)。

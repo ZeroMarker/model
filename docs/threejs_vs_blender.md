@@ -1,5 +1,7 @@
 # Three.js 与 Blender：生成 3D 模型比较
 
+> [文档中心](README.md) · [建模约定](modeling_best_practices.md)
+
 如果重点是生成精细、可编辑的 3D 模型，优先考虑 Blender；如果重点是在网页中根据参数实时生成模型并进行交互，优先考虑 Three.js。
 
 Three.js 是 JavaScript 3D 渲染库，可以用代码构造几何体。Blender 是完整的 3D 创作软件，提供建模、雕刻、修改器和 UV 等工具。两者可以配合使用。
