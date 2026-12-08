@@ -49,4 +49,4 @@ npm run model:package
 npm run dev
 ```
 
-发布和下载说明见项目 README。旧的 `src/models/apple.js` 仅作历史保留。
+发布和下载说明见项目 README。

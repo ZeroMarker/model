@@ -27,21 +27,33 @@ if (!entries.length) {
 }
 
 for (const entry of entries) {
+  const source = entry.source ?? "blender-script";
+  const script =
+    source === "imported-mesh"
+      ? (entry.script ?? "blender/cleanup.py")
+      : entry.script;
+
+  const scriptArgs = ["--config", entry.config, "--output", outputDir];
+  if (source === "imported-mesh") {
+    if (!entry.input) {
+      console.error(`Model "${entry.id}" (imported-mesh) is missing "input".`);
+      process.exit(1);
+    }
+    scriptArgs.push("--input", entry.input);
+  }
+  if (skipPreview) scriptArgs.push("--skip-preview");
+
   const blenderArgs = [
     "--background",
     "--python-exit-code",
     "1",
     "--python",
-    entry.script,
+    script,
     "--",
-    "--config",
-    entry.config,
-    "--output",
-    outputDir,
+    ...scriptArgs,
   ];
-  if (skipPreview) blenderArgs.push("--skip-preview");
 
-  console.log(`Building model "${entry.id}" via ${entry.script}...`);
+  console.log(`Building model "${entry.id}" (${source}) via ${script}...`);
   const result = spawnSync("blender", blenderArgs, {
     stdio: "inherit",
     cwd: root.pathname,

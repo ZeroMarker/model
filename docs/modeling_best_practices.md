@@ -41,5 +41,3 @@ git diff --check
 同时人工检查 Blender 预览与网页 GLB：轮廓、连接、叶片朝向、纹理接缝、反光、阴影以及移动端取景。
 
 Release 上传版本化文件和 SHA-256。Pages 使用同一构建中的 GLB，发布链路直接部署，不依赖 `GITHUB_TOKEN` 创建 Release 后再次触发工作流。
-
-`src/models/*.js` 和对应 Node 测试属于历史实现，不能作为 Blender 新资产质量通过的依据。

@@ -8,8 +8,9 @@
 
 | 层级 | 源码 | 职责 |
 |---|---|---|
-| 配置 | `models/apple.json` | 版本、种子、预算、贴图分辨率 |
-| 建模 | `blender/apple.py` | 高精度苹果曲面、贴图、果柄/叶片、GLB 导出与预览 |
+| 注册表 | `models/index.json` | 多资产索引与来源类型（`blender-script` / `imported-mesh`） |
+| 配置 | `models/<id>.json` | 版本、种子、预算、贴图分辨率 |
+| 建模/清理 | `blender/<id>.py` / `blender/cleanup.py` | Blender 脚本建模或外部网格规范化、GLB 导出与预览 |
 | 校验 | `scripts/validate-glb.mjs` | Khronos glTF Validator |
 | 打包 | `scripts/package-model.py` | 资产完整性、元数据、SHA-256、ZIP、站点资源 |
 | 展示 | `site/main.js` | GLTFLoader、PBR 灯光、取景、交互、资源释放 |
@@ -21,10 +22,6 @@
 
 一个 Release 包含 `.blend`、`.glb`、`.png`、`.json`、`.zip`、`SHA256SUMS`。GLB 与展示站使用同一次构建的相同文件；模型元数据包含版本、生成器、三角面、材质数、文件大小与哈希。
 
-main 推送构建开发展示；`apple-*` 标签创建版本 Release 并部署该版本。发布与 Pages 共用并发组，避免同时部署。
+main 推送构建开发展示；`<id>-<version>` 标签（如 `apple-1.0.0`）创建对应模型的版本 Release 并部署。发布与 Pages 共用并发组，避免同时部署。
 
-## 历史实现
-
-仓库之前使用 Three.js 在浏览器实时构建五个简化模型，源码仍保留在 `src/models/`。当前 Blender 资产仅包含苹果，其余题材（天安门、橘猫、勋章等）尚未迁移，其文档已标注为历史资料：[`archive/tiananmen_doc.md`](archive/tiananmen_doc.md)、[`archive/maodie_cat_doc.md`](archive/maodie_cat_doc.md)；勋章与铁十字没有独立文档，规格仅存在于 `src/models/medal_of_republic.js` 和 `iron_cross.js`。
-
-操作说明见 [README](../README.md)，苹果结构见 [apple_doc.md](apple_doc.md)；Forma 原型见 [forma/apple.md](forma/apple.md)，完整文档索引见 [docs/README.md](README.md)。
+操作说明见 [README](../README.md)，苹果结构见 [apple_doc.md](apple_doc.md)，外部 AI/扫描模型接入见 [image_video_to_3d.md](image_video_to_3d.md)，完整文档索引见 [docs/README.md](README.md)。

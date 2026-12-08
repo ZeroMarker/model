@@ -1,4 +1,4 @@
-name: Build Blender Asset
+name: Build 3D Assets
 
 on:
   workflow_call:
@@ -6,10 +6,19 @@ on:
       release_tag:
         type: string
         default: ''
+      model_id:
+        type: string
+        default: ''
     outputs:
       tag:
         description: Versioned model artifact name
         value: ${{ jobs.build.outputs.tag }}
+      model_id:
+        description: Model identifier resolved from registry
+        value: ${{ jobs.build.outputs.model_id }}
+      model_name:
+        description: Human-readable model name
+        value: ${{ jobs.build.outputs.model_name }}
 
 permissions:
   contents: read
@@ -20,35 +29,49 @@ jobs:
     timeout-minutes: 25
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      model_id: ${{ steps.version.outputs.model_id }}
+      model_name: ${{ steps.version.outputs.model_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-      - name: Validate release version
+      - name: Validate release version and registry
         id: version
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
+          MODEL_ID: ${{ inputs.model_id }}
         run: |
           python3 - <<'PY'
           import json, os
           registry = json.load(open('models/index.json'))
-          tags = {}
+          by_tag = {}
+          by_id = {}
           for entry in registry['models']:
               cfg = json.load(open(entry['config']))
-              tags[f"{cfg['id']}-{cfg['version']}"] = cfg['id']
-          requested = os.environ['RELEASE_TAG']
-          if requested:
-              if requested not in tags:
-                  raise SystemExit(f'Tag {requested} does not match any registered model: {sorted(tags)}')
-              tag = requested
+              tag = f"{cfg['id']}-{cfg['version']}"
+              by_tag[tag] = cfg
+              by_id[cfg['id']] = (tag, cfg)
+
+          requested_tag = os.environ['RELEASE_TAG'].strip()
+          requested_id = os.environ['MODEL_ID'].strip()
+          if requested_tag:
+              if requested_tag not in by_tag:
+                  raise SystemExit(f'Tag {requested_tag} does not match any registered model: {sorted(by_tag)}')
+              tag = requested_tag
+              cfg = by_tag[tag]
+          elif requested_id:
+              if requested_id not in by_id:
+                  raise SystemExit(f'Model id {requested_id} is not registered: {sorted(by_id)}')
+              tag, cfg = by_id[requested_id]
           else:
-              default_entry = next(e for e in registry['models'] if e['id'] == registry['defaultModel'])
-              default_cfg = json.load(open(default_entry['config']))
-              tag = f"{default_cfg['id']}-{default_cfg['version']}"
+              tag, cfg = by_id[registry['defaultModel']]
+
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              output.write(f'tag={tag}\n')
+              output.write(f"tag={tag}\n")
+              output.write(f"model_id={cfg['id']}\n")
+              output.write(f"model_name={cfg['name']}\n")
           PY
       - name: Install JavaScript dependencies and browser
         run: |
@@ -62,12 +85,32 @@ jobs:
           key: blender-linux-x64-4.5.3-975c58fc
       - name: Install Blender (verified SHA-256)
         run: bash scripts/install-blender.sh
-      - name: Build apple, export GLB, render preview
-        run: npm run model:build
+      - name: Build models, export GLB, render previews
+        env:
+          MODEL_ID: ${{ inputs.model_id }}
+        run: |
+          if [ -n "$MODEL_ID" ]; then
+            npm run model:build -- --model "$MODEL_ID"
+          else
+            npm run model:build
+          fi
       - name: Validate glTF and package release
+        env:
+          MODEL_ID: ${{ inputs.model_id }}
         run: |
           npm run model:validate
-          npm run model:package
+          if [ -n "$MODEL_ID" ]; then
+            npm run model:package -- --model "$MODEL_ID"
+          else
+            npm run model:package
+          fi
+      - name: Prepare per-tag release checksums
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          mkdir -p "output/release-$TAG"
+          cp output/"$TAG".* "output/release-$TAG/"
+          grep -E "  ${TAG}\." output/SHA256SUMS > "output/release-$TAG/SHA256SUMS"
       - name: Test and build website
         run: |
           npm test
@@ -77,9 +120,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.version.outputs.tag }}
-          path: |
-            output/${{ steps.version.outputs.tag }}.*
-            output/SHA256SUMS
+          path: output/release-${{ steps.version.outputs.tag }}/*
           if-no-files-found: error
           retention-days: 30
       - name: Upload site with the same GLB

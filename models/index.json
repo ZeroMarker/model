@@ -3,6 +3,7 @@
   "models": [
     {
       "id": "apple",
+      "source": "blender-script",
       "config": "models/apple.json",
       "script": "blender/apple.py"
     }

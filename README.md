@@ -2,7 +2,7 @@
 
 在 Blender 中制作模型，导出自包含 GLB，再用 Three.js 在 GitHub Pages 中展示。
 
-当前正式资产：**红苹果 `apple-1.0.0`**。模型按文档描述重新设计，包含五瓣起伏的果肩、上下果洼、蜡质果皮、果点、连续弯曲果柄、锯齿叶片与叶脉。旧版 JavaScript 模型保留为历史源码，不参与当前网页和 Release 构建。
+当前正式资产：**红苹果 `apple-1.0.0`**。模型按文档描述重新设计，包含五瓣起伏的果肩、上下果洼、蜡质果皮、果点、连续弯曲果柄、锯齿叶片与叶脉。仓库同时支持通过 `blender/cleanup.py` 接入外部原始网格（如 Image-to-3D / Video-to-3D / 扫描模型）。
 
 - [在线展示](https://zeromarker.github.io/model/)
 - [下载 apple-1.0.0](https://github.com/ZeroMarker/model/releases/tag/apple-1.0.0)
@@ -34,14 +34,13 @@ export PATH="$PWD/.tools/blender-4.5.3-linux-x64:$PATH"
 npm run model:build       # Blender 建模、导出、渲染预览 → output/
 npm run model:validate    # Khronos glTF Validator：错误/警告均阻断
 npm run model:package     # ZIP、SHA256SUMS；复制展示资产到 site/public/models/
-npm run model:forma       # 实验：用 Forma 重建苹果原型 → output/forma/
 npm run dev              # 打开控制台打印的 /model/ 地址
 ```
 
 仅修改页面时可复用已经生成的模型文件，无需每次重新启动 Blender。
 
 ```bash
-npm test                 # 历史 JS 模型回归测试
+npm test                 # 模型注册表与配置校验
 npm run build
 npx playwright install chromium
 npm run test:browser      # 桌面/手机、高分屏、加载失败、减少动态效果
@@ -50,7 +49,7 @@ npm run preview
 
 ## 发布
 
-版本来源是 `models/apple.json`，Git 标签必须为 `apple-<version>`。
+版本来源是 `models/<id>.json`，Git 标签必须为 `<id>-<version>`（例如 `apple-1.0.0`）。
 
 ```bash
 # 修改版本和模型、通过验证后提交代码
@@ -59,7 +58,7 @@ git tag -a apple-1.0.0 -m "Release apple-1.0.0"
 git push origin apple-1.0.0
 ```
 
-`Release Apple` 工作流会检查标签与配置一致，生成并验证资产，然后创建 GitHub Release 并部署同一批 GLB 到 Pages。已发布标签不应复用；后续修改模型应提升版本。
+`Release Model` 工作流会检查标签与配置一致，生成并验证资产，然后创建 GitHub Release 并部署同一批 GLB 到 Pages。已发布标签不应复用；后续修改模型应提升版本。
 
 | 产物 | 内容 |
 |---|---|
@@ -76,19 +75,20 @@ git push origin apple-1.0.0
 
 ```text
 blender/apple.py            Blender 建模、贴图生成、GLB 导出、预览渲染
+blender/cleanup.py          通用外部网格后处理（适配 Image/Video-to-3D 与扫描模型）
+models/index.json           多资产注册表（支持 blender-script / imported-mesh）
 models/apple.json           版本与模型预算（单一来源）
-forma/apple.forma           Forma 版苹果原型脚本（实验，不参与正式资产）
 docs/                       项目文档；入口 docs/README.md
+scripts/build-models.mjs    多来源模型构建入口
 scripts/install-blender.sh  固定版本与 SHA-256 校验
 scripts/package-model.py   资产检查、发布打包、站点资源准备
 scripts/validate-glb.mjs    Khronos glTF 校验
 site/                      Three.js 展示页面
-src/models/                历史 JavaScript 模型，不用于正式资产
-tests/browser/             实际 GLB 加载与交互测试
+tests/                     注册表校验与真实浏览器 GLB 加载测试
 .github/workflows/         构建、验证、Release、Pages
 ```
 
-详细说明：[文档中心](docs/README.md) · [项目架构](docs/project_documentation.md) · [苹果模型](docs/apple_doc.md) · [建模约定](docs/modeling_best_practices.md) · [工作流](.github/WORKFLOWS.md) · [Forma 资料](docs/forma/README.md) · [Forma 苹果原型](docs/forma/apple.md) · [差距评估](docs/forma/apple-comparison.md)
+详细说明：[文档中心](docs/README.md) · [项目架构](docs/project_documentation.md) · [苹果模型](docs/apple_doc.md) · [建模约定](docs/modeling_best_practices.md) · [Image/Video-to-3D 调研](docs/image_video_to_3d.md) · [工作流](.github/WORKFLOWS.md)
 
 ## 许可证
 

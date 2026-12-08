@@ -25,7 +25,7 @@ jobs:
           node --check site/main.js
           node --check scripts/build-models.mjs
           node --check scripts/validate-glb.mjs
-          python3 -m py_compile blender/apple.py scripts/package-model.py
+          python3 -m py_compile blender/*.py scripts/*.py
           npm test
           git diff --check
       - name: Reject committed generated files
