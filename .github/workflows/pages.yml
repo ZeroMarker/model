@@ -17,7 +17,23 @@ concurrency:
 
 jobs:
   build:
-    uses: ./.github/workflows/build-model.yml
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Prepare verified XTU campus viewer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          archive=xtu-detail-0.18.0.zip
+          gh release download xtu/v0.18.0 --pattern "$archive"
+          echo "6ad9688c1664e8b507ff52cc83a97768ea2ea6109ac97dc4278856b0874b10b2  $archive" | sha256sum -c -
+          mkdir public
+          unzip -j "$archive" output/xtu-detail/{index.html,review.html,review.csv} -d public
+          test -s public/index.html && test -s public/review.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
   deploy:
     needs: build
     runs-on: ubuntu-24.04
@@ -25,6 +41,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy generated model viewer
+      - name: Deploy XTU campus
         id: deployment
         uses: actions/deploy-pages@v4

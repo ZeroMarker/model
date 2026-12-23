@@ -39,7 +39,7 @@ jobs:
           MODEL_NAME: ${{ needs.build.outputs.model_name }}
         run: |
           cat > /tmp/release-notes.md <<EOF
-          Blender 标准化构建的 3D 模型 **${MODEL_NAME}**（\`${TAG}\`），GLB 与 GitHub Pages 使用同一批构建产物。
+          Blender 标准化构建的 3D 模型 **${MODEL_NAME}**（\`${TAG}\`）。
 
           - \`.glb\`：自包含 glTF 2.0，嵌入 PBR 贴图，可直接在 Three.js 中加载。
           - \`.blend\`：可编辑 Blender 源文件，含灯光、相机和预览场景。
@@ -48,16 +48,5 @@ jobs:
           - \`.zip\`：模型、源文件、预览、元数据与 MIT 许可证。
           - \`SHA256SUMS\`：下载文件完整性校验。
 
-          在线展示：https://zeromarker.github.io/model/
           EOF
           gh release create "$TAG" release/* --verify-tag --title "$TAG" --notes-file /tmp/release-notes.md
-  deploy:
-    needs: [build, release]
-    runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy the released GLB to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
