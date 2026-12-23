@@ -7,7 +7,11 @@ $('data')?.remove()
 const compact=matchMedia('(max-width:760px), (max-height:540px) and (pointer:coarse)')
 const mobile=()=>!!$('mobileTitle')&&compact.matches
 const renderer=new T.WebGLRenderer({antialias:!mobile(),preserveDrawingBuffer:false})
-renderer.setPixelRatio(Math.min(mobile()?1.25:1.6,devicePixelRatio))
+function resolution(walk){
+ const ratio=Math.min(mobile()?(walk?1:1.25):1.6,devicePixelRatio)
+ if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
+}
+resolution(false)
 if(mobile())$('quality').checked=false
 document.body.append(renderer.domElement)
 const scene=new T.Scene(),model=createCampus(data),h=heightMap(data),canvas=renderer.domElement
@@ -85,6 +89,7 @@ function resize(){
   if(flat)ortho.zoom*=Math.min(innerWidth,innerHeight)/Math.min(ortho.right*2,ortho.top*2)
   else cam.position.sub(controls.target).multiplyScalar(Math.max(1,.94/aspect())/Math.max(1,.94/ratio)).add(controls.target)
  }
+ resolution(walking)
  renderer.setSize(innerWidth,innerHeight)
  perspective.aspect=aspect();perspective.updateProjectionMatrix()
  frameDetail()
@@ -105,6 +110,7 @@ function focus(k){
  if(mobile())sheet(false)
  level=0;route=[];place=null;tripState=''
  if(fused){$('trip').textContent='';$('go').textContent='自动导航'}
+ resolution(false)
  walking=false;$('help').hidden=true;$('walk').setAttribute('aria-pressed','false')
  key=k;activate()
  frameDetail()
@@ -203,6 +209,7 @@ if(fused){
  $('destination').add(new Option('三道拱门','gate'))
  $('destination').add(new Option('琴湖岸边','lake'))
  $('go').onclick=()=>{
+  dirty=true
   if(mobile())sheet(false)
   tripState=''
   if(route.length){route=[];$('go').textContent='自动导航';return}
@@ -235,6 +242,7 @@ $('walk').onclick=()=>{
  }
  if(!at)return
  controls.enabled=false;walking=true;cam=perspective
+ resolution(true);dirty=true
  if(mobile())sheet(false)
  frameDetail()
  yaw=Math.atan2(at[0]-x,-at[1]-z);pitch=.04
@@ -310,17 +318,26 @@ function travel(dt,f,s){
  document.body.dataset.location=loc
  document.body.dataset.route=String(route.length)
 }
+let lastTraffic=0
 function render(t){
  requestAnimationFrame(render)
+ if(document.hidden)return
  const dt=Math.min(.06,(t-last)/1000);last=t
  if(walking){
   const f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
   const x=cam.position.x+dt*5*(s*Math.cos(yaw)-f*Math.sin(yaw)),y=-cam.position.z+dt*5*(f*Math.cos(yaw)+s*Math.sin(yaw))
-  if(fused)travel(dt,f,s)
+  if(route.length)dirty=true
+  if(fused){
+   if(dirty||f||s)travel(dt,f,s)
+  }
   else if((f||s)&&free(x,y))cam.position.set(x,h(x,y)+2.1,-y)
-  cam.rotation.set(pitch,yaw,0,'YXZ');dirty=true
+  if(f||s||route.length||cam.rotation.x!==pitch||cam.rotation.y!==yaw)dirty=true
+  cam.rotation.set(pitch,yaw,0,'YXZ')
  }
- if(fused?.update(t,cam,cam===ortho))dirty=true
+ if(!mobile()||dirty||t-lastTraffic>=33){
+  lastTraffic=t
+  if(fused?.update(t,cam,cam===ortho,walking&&mobile()))dirty=true
+ }
  if(!dirty)return
  if(fused)fused.draw(cam)
  else renderer.render(scene,cam)
@@ -328,13 +345,16 @@ function render(t){
  const target=walking?cam.position:controls.target
  $('where').textContent='WGS 84　'+geo(target.x,-target.z)
  const used=[]
- for(const {p,e,warn} of pins){
+ $('labels').hidden=walking
+ if(!walking)for(const {p,e,warn} of pins){
   const v=p.clone().project(cam),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2
   e.hidden=walking||warn!==show||v.z>1||v.z< -1||used.some(([a,b])=>Math.abs(a-x)<75&&Math.abs(b-y)<25)
   if(!e.hidden){used.push([x,y]);e.style.left=x+'px';e.style.top=y+'px'}
  }
  document.body.dataset.view=walking?'walk':flat?'map':'model'
- if($('mobileTitle')&&walking)$('mobileTitle').textContent=$('trip').textContent
+ const loading=$('loading')
+ if(window.xtuCompact&&loading&&!loading.dataset.error)loading.classList.add('preview')
+ if($('mobileTitle')&&walking&&$('mobileTitle').textContent!==$('trip').textContent)$('mobileTitle').textContent=$('trip').textContent
  if(document.body.dataset.fused==='true')$('loading')?.remove()
 }
 const initial=location.hash.slice(1)

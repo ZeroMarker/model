@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process'
 import fs from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
@@ -18,10 +19,22 @@ function asset(bytes,ext){
  fs.writeFileSync(dir+'/'+file,bytes)
  return file
 }
-const files=[JSON.stringify(data),shell].map(value=>{
+function compress(value){
  const bytes=gzipSync(value)
  return [asset(bytes,'.bin'),bytes.length]
-})
+}
+const files=[compress(JSON.stringify(data)),compress(shell)]
+for(const [name,url] of Object.entries(data.fusion.images)){
+ const bytes=execFileSync('python',['-c',`
+import sys,io
+from PIL import Image
+image=Image.open(io.BytesIO(sys.stdin.buffer.read()))
+image.thumbnail((int(sys.argv[1]),)*2,Image.Resampling.LANCZOS)
+image.save(sys.stdout.buffer,format="WEBP",quality=80)
+`,name==='surfaces'?'1536':'768'],{input:Buffer.from(url.split(',')[1],'base64'),maxBuffer:8<<20})
+ data.fusion.images[name]='data:image/webp;base64,'+bytes.toString('base64')
+}
+const compact=[compress(JSON.stringify(data)),files[1]]
 const bundle=await build({entryPoints:['site/xtu/pages.js'],bundle:true,minify:true,write:false})
 const app=asset(bundle.outputFiles[0].contents,'.js')
 const prefix=html.slice(0,start).replace('initial-scale=1','initial-scale=1,viewport-fit=cover')
@@ -30,7 +43,13 @@ fs.writeFileSync(dir+'/index.html',prefix+`
 <button id="mobileTitle" aria-controls="card">湘潭大学</button>
 <div id="loading" role="status"><b>湘潭大学 · 校园漫游</b><progress></progress><span>正在载入校园</span>
 <button hidden onclick="location.reload()">重新加载</button></div>
-<script>window.xtuFiles=${JSON.stringify(files)}</script>
+<script>window.xtuCompact=matchMedia('(max-width:760px), (max-height:540px) and (pointer:coarse)').matches
+window.xtuFiles=window.xtuCompact?${JSON.stringify(compact)}:${JSON.stringify(files)}
+for(const [href] of window.xtuFiles){
+ const link=document.createElement('link')
+ Object.assign(link,{rel:'preload',as:'fetch',href,crossOrigin:'anonymous'})
+ document.head.append(link)
+}</script>
 <script src="${app}" onerror="document.querySelector('#loading span').textContent='程序加载失败';document.querySelector('#loading button').hidden=false"></script></html>`)
 const review=read(src+'/review.html')
 const labels=[...review.matchAll(/<th>(.*?)<\/th>/g)].map((m,i)=>'td:nth-child('+(i+1)+')::before{content:"'+m[1]+'"}')
@@ -43,4 +62,4 @@ td{padding:6px 10px;overflow-wrap:anywhere}td::before{display:block;color:#526b6
 ${labels.join('\n')}
 }</style>`))
 if(src!==dir)fs.copyFileSync(src+'/review.csv',dir+'/review.csv')
-console.log(files)
+console.log(files,compact)

@@ -131,7 +131,7 @@ export function forest(scene,plants,atlas,clock,detail){
  return (camera,mode,factor)=>{
    if(oldFactor===factor&&oldMode===mode&&previous.distanceToSquared(camera.position)<2.25)return
    oldFactor=factor;oldMode=mode;previous.copy(camera.position)
-   const range=mode==='high'?[67,215]:mode==='auto'?[36,142]:[0,0]
+   const range=mode==='high'?[67,215]:mode==='walk'?[24,85]:mode==='auto'?[36,142]:[0,0]
    const total=[0,0,0]
    for(const {sources,far,bands} of groups){
      const levels=mode==='low'?[[],[],[far]]:bands
@@ -139,6 +139,7 @@ export function forest(scene,plants,atlas,clock,detail){
      for(const m of levels.flat())m.count=0
      for(const [,x,y,z,s,yaw] of sources){
        const d=Math.hypot(camera.position.x-x,camera.position.z+y,camera.position.y-z*factor-s*.58)
+       if(mode==='walk'&&d>340)continue
        const shift=9*Math.sin(x*5.54+y*9.5)
        const k=d<range[0]?0:d<range[1]+(mode==='low'?0:shift)?1:2
        total[k]++

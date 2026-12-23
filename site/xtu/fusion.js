@@ -81,8 +81,7 @@ export function fusion({data,scene,model,light,renderer,camera,h,invalidate}){
   group.traverse(o=>{if(o.isInstancedMesh)surface(o.material,'interior',uniforms)})
  }
  let shell
- const bytes=f.shell instanceof Uint8Array?f.shell:Uint8Array.from(atob(f.shell),c=>c.charCodeAt(0))
- delete f.shell
+ function loadShell(bytes){
  new GLTFLoader().parse(bytes.buffer,'',res=>{
   shell=res.scene
   const mats=new Set()
@@ -91,7 +90,12 @@ export function fusion({data,scene,model,light,renderer,camera,h,invalidate}){
    mats.add(o.material);building(o.material)
   })
   scene.add(shell);document.body.dataset.fused='true';invalidate()
- },e=>{document.body.dataset.fused='error';window.xtuError?.();console.error(e)})
+ },e=>{document.body.dataset.fused='error';window.xtuError?.(e);console.error(e)})
+ }
+ const source=f.shell
+ delete f.shell
+ if(source instanceof Promise)source.then(loadShell).catch(window.xtuError)
+ else loadShell(typeof source==='string'?Uint8Array.from(atob(source),c=>c.charCodeAt(0)):source)
  const water=model.getObjectByName('水面')
  water.material.onBeforeCompile=s=>{
   s.uniforms.tide=clock
@@ -116,9 +120,9 @@ export function fusion({data,scene,model,light,renderer,camera,h,invalidate}){
   invalidate()
  }
  const ao=ambient(renderer)
- function update(t,cam,flat){
+ function update(t,cam,flat,walking=false){
   const active=trafficLayer.render(t,!flat,1)
-  trees(cam,innerWidth<760?'auto':'high',1)
+  trees(cam,walking?'walk':window.xtuCompact||innerWidth<760?'auto':'high',1)
   for(const l of nearby)l.intensity=0
   if(night.value&&!flat){
    const dist=([,x,y])=>(x-cam.position.x)**2+(y+cam.position.z)**2
