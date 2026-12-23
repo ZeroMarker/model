@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>湘潭大学 · 三维校园导览</title>
+<style>/*STYLE*/</style>
+<main id="map" aria-label="三维校园模型"></main>
+<div id="pins"></div>
+<header>
+  <div class="brand"><svg viewBox="0 0 60 40" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"><path d="M2 37 4 7 10 4 16 7 18 37 M22 37 24 7 30 4 36 7 38 37 M42 37 44 7 50 4 56 7 58 37"/></svg>湘潭大学</div>
+  <span id="tour">三维校园导览</span><button id="time" hidden>切换夜景</button>
+  <button id="walk" hidden disabled>步行</button>
+  <button id="animate" hidden>暂停动态</button>
+</header>
+<section id="walkHUD" aria-label="步行导航">
+ <div id="radarBox"><canvas id="radar" width="300" height="300" aria-label="北向小地图"></canvas><small id="where"></small></div>
+ <div id="journey">
+  <div id="roomName" hidden></div>
+  <div id="guide"></div>
+  <div class="trip"><select id="destination" aria-label="建筑或游线"></select><select id="pace" aria-label="游览速度"><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option></select><button id="follow">出发</button><button id="cancelWalk">结束</button></div>
+  <small>WASD 移动 · 拖动转向 · Shift 快走 · Esc 退出</small>
+ </div>
+ <div id="pad"><button data-move="KeyW" aria-label="前进">↑</button><button data-move="KeyA" aria-label="向左">←</button><button data-move="KeyS" aria-label="后退">↓</button><button data-move="KeyD" aria-label="向右">→</button></div>
+</section>
+<section id="panel">
+  <input type="search" id="search" placeholder="搜索建筑或楼群" aria-label="搜索建筑或楼群" autocomplete="off">
+  <div id="results" hidden></div>
+  <div id="info"><small id="zone">全校概览</small>
+    <h1 id="title">校园全景</h1>
+    <p id="description">点选建筑查看名称与近景，拖动旋转，滚轮或双指缩放。</p>
+  </div>
+  <div id="status" role="status">正在载入校园…</div>
+  <button id="retry" hidden>重新加载</button>
+  <div id="scenery" hidden>
+    <div id="qualityRow" hidden><div class="modes"><select id="quality" aria-label="渲染质量"><option value="high">精细画质</option><option value="auto">均衡画质</option><option value="low">流畅画质</option></select><button id="occlusion" aria-pressed="true">环境光遮蔽</button><button data-place="grove">林下近景</button></div></div>
+    <div id="insideLinks" hidden><div class="modes"><button data-inside="lib">进入图书馆</button><button data-inside="teach1">进入一教</button><button data-inside="office">进入办公楼</button></div></div>
+    <button id="busCam"  hidden>跟随校园巴士</button>
+    <div id="streetRow" hidden><div class="modes"><button id="roads" aria-pressed="true">设施</button><button data-place="street">路口</button><button data-place="lane">街景</button><button data-place="parking">停车区</button><button id="mirror" data-place="mirror" hidden>倒影</button></div></div>
+    <div class="modes"><button id="plants" aria-pressed="true">景观</button><button data-place="qin">琴湖</button><button data-place="pond">画眉潭</button><button data-place="mount">秀山</button></div>
+    <div class="modes"><button data-place="lotus">荷花近景</button><button data-place="magnolia">一教玉兰</button><button id="entry" hidden>门厅近景</button></div>
+  </div>
+  <div id="relief" hidden>
+    <div class="modes"><button id="model">校园</button><button id="grade">整平地形</button><button id="dsm">原始地表</button></div>
+    <div class="elevation"><span>45 m</span><i></i><span>110 m</span></div>
+    <div class="modes"><button id="contours">等高线 5 m</button><button id="hide">隐藏建筑</button><select id="factor" aria-label="垂直夸张"><option value="1">1× 高度</option><option value="2">2× 高度</option><option value="4">4× 高度</option></select></div>
+    <output id="readout">点击地面查看估算高程</output>
+  </div>
+</section>
+<button id="fold" hidden aria-controls="panel" aria-expanded="true">收起面板</button>
+<div id="tools">
+  <button id="home" title="返回全景" aria-label="返回全景">⌂</button>
+  <button id="plus" aria-label="放大">＋</button>
+  <button id="minus" aria-label="缩小">−</button>
+  <button id="labels" aria-pressed="true">标注</button>
+</div>
+<footer><nav aria-label="快捷定位"></nav><div class="note">比例示意 · 非实测地图</div></footer>
+<details id="credits" hidden><summary>高程数据与署名</summary>
+<p>原始地表含建筑和植被。校园地形已平滑并调整楼址和水面，不用于测量。地图配准采用 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>（ODbL）。</p>
+<p>Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p></details>
+<script type="application/json" id="data">/*DATA*/</script>
+<!-- LICENSE_TEXT -->
+<script>/*APP*/</script>
+</html>

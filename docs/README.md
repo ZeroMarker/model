@@ -10,6 +10,10 @@
 |---|---|
 | [项目架构](project_documentation.md) | 多来源资产 → Blender 规范化 → GLB → Three.js → Pages 的职责划分 |
 | [红苹果 apple-1.0.0](apple_doc.md) | 苹果的建模方式、坐标、质量检查与使用命令 |
+| [湘潭大学校园建模方案](xtu-campus-plan.md) | 三道拱门样板、全校布局、分区制作与验收 |
+| [湘大建模记录](xtu/README.md) | 参考资料、比例限制、南门广场与建筑清单 |
+| [湘大校园导览发布说明](xtu/release.md) | 离线查看、分区部署、性能和验收记录 |
+| [湘大校园地形](xtu/terrain.md) | 原始地表、整平模型、配准误差和离线查看 |
 | [建模约定](modeling_best_practices.md) | 新资产的源码、几何、材质、导出与验证规则 |
 
 ## 选型与参考

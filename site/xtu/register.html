@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>湘潭大学 · 校园地理配准</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#e9eee8;font:14px/1.6 system-ui;color:#173d39}
+canvas{display:block;touch-action:none}button,select,a{font:inherit;cursor:pointer;color:inherit;background:#fff;border:1px solid #dce6e1;border-radius:7px;padding:6px 10px;text-decoration:none}
+button:hover,a:hover,button[aria-pressed=true]{background:#11675c;color:white}
+header,aside,footer,nav{position:fixed;z-index:2;background:#fffffff5;box-shadow:0 5px 20px #19312e18;border-radius:14px;padding:12px}
+header{left:18px;top:18px;display:flex;align-items:center;gap:8px}b{font-size:17px}header b{margin:0 8px}
+aside{top:100px;left:18px;width:250px;padding:18px}small{display:block;color:#607873;margin:6px 0;font-size:12px}#facts{margin-top:12px;font-size:13px;white-space:pre-line}
+select{width:100%;margin-top:10px}nav{bottom:42px;left:50%;transform:translateX(-50%);display:flex;gap:5px;white-space:nowrap;max-width:96%;overflow:auto}
+footer{bottom:0;width:100%;padding:4px 14px;border-radius:0;display:flex;justify-content:space-between;gap:8px;font-size:12px}
+footer a{border:none;padding:0}#where{font-variant-numeric:tabular-nums}
+#labels{pointer-events:none;position:fixed;inset:0}#labels span{position:absolute;background:#103f3ce8;color:white;border-radius:6px;padding:3px 7px;transform:translate(-50%,-100%);font-size:12px;white-space:nowrap}
+#labels span.warn{background:#b84e2c}#help{position:fixed;top:15%;left:50%;transform:translateX(-50%);background:#173f39e6;color:white;padding:9px;border-radius:8px}
+@media(max-width:760px){header{left:6px;top:6px;padding:6px;max-width:97%;overflow:auto;white-space:nowrap;gap:4px}header b{font-size:14px;margin:0}button,select,a{padding:5px 7px;font-size:12px}aside{top:62px;left:6px;padding:9px;width:198px}aside small{display:none}aside b{font-size:14px}#facts{font-size:11px;margin:4px 0}nav{bottom:50px;padding:7px}footer{font-size:10px;flex-wrap:wrap;gap:0;padding:1px 8px}footer a{font-size:10px}#where{width:100%}}
+#help button{color:#173d39;min-width:31px;margin-left:3px}#help button:hover{color:#fff}
+</style>
+<header><b>湘大 · 地理配准</b><button id="home">全校</button><button id="flat">正射</button><button id="delta">偏移</button><button id="walk">步行</button><button id="panel">收起</button></header>
+<aside id="card"><b id="title">湘潭大学</b><div id="facts"></div><select id="select" aria-label="建筑检索"><option value="">按名称或地图编号定位</option></select>
+<small>拖动旋转，右键平移，滚轮缩放。点击楼栋查看外接矩形尺寸和长轴方位。</small>
+<small>平面依据地图，楼高与立面为示意。橙线从旧位置指向新位置。</small>
+<a id="legacy" href="../xtu-match/index.html">第十五阶段 · 细节漫游 ↗</a></aside>
+<nav id="nav"></nav><footer><span id="where"></span><span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>　Copernicus GLO-30</span></footer>
+<div id="labels"></div><div id="help" hidden style="top:auto;bottom:108px;white-space:nowrap">拖动转向 · WASD　</div>
+<script id="data" type="application/json">/*DATA*/</script><script>/*APP*/</script></html>
