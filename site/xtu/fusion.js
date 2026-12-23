@@ -81,7 +81,7 @@ export function fusion({data,scene,model,light,renderer,camera,h,invalidate}){
   group.traverse(o=>{if(o.isInstancedMesh)surface(o.material,'interior',uniforms)})
  }
  let shell
- const bytes=Uint8Array.from(atob(f.shell),c=>c.charCodeAt(0))
+ const bytes=f.shell instanceof Uint8Array?f.shell:Uint8Array.from(atob(f.shell),c=>c.charCodeAt(0))
  delete f.shell
  new GLTFLoader().parse(bytes.buffer,'',res=>{
   shell=res.scene
@@ -91,7 +91,7 @@ export function fusion({data,scene,model,light,renderer,camera,h,invalidate}){
    mats.add(o.material);building(o.material)
   })
   scene.add(shell);document.body.dataset.fused='true';invalidate()
- },e=>{document.body.dataset.fused='error';console.error(e)})
+ },e=>{document.body.dataset.fused='error';window.xtuError?.();console.error(e)})
  const water=model.getObjectByName('水面')
  water.material.onBeforeCompile=s=>{
   s.uniforms.tide=clock

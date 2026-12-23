@@ -19,6 +19,12 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
       - name: Prepare verified XTU campus viewer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,6 +37,7 @@ jobs:
           mkdir public
           unzip -j "$archive" output/xtu-detail/{index.html,review.html,review.csv} -d public
           test -s public/index.html && test -s public/review.html
+          node scripts/xtu-pages.mjs public
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

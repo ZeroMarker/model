@@ -2,10 +2,13 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {createCampus,heightMap} from './registered.js'
 import {fusion} from './fusion.js'
-const $=id=>document.getElementById(id),data=JSON.parse($('data').textContent)
-$('data').remove()
-const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
-renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
+const $=id=>document.getElementById(id),data=window.xtuData||JSON.parse($('data').textContent)
+$('data')?.remove()
+const compact=matchMedia('(max-width:760px), (max-height:540px) and (pointer:coarse)')
+const mobile=()=>!!$('mobileTitle')&&compact.matches
+const renderer=new T.WebGLRenderer({antialias:!mobile(),preserveDrawingBuffer:false})
+renderer.setPixelRatio(Math.min(mobile()?1.25:1.6,devicePixelRatio))
+if(mobile())$('quality').checked=false
 document.body.append(renderer.domElement)
 const scene=new T.Scene(),model=createCampus(data),h=heightMap(data),canvas=renderer.domElement
 scene.background=new T.Color(0xe2ebe6)
@@ -77,6 +80,11 @@ function frameDetail(){
  dirty=true
 }
 function resize(){
+ if(mobile()&&controls&&!walking){
+  const ratio=perspective.aspect
+  if(flat)ortho.zoom*=Math.min(innerWidth,innerHeight)/Math.min(ortho.right*2,ortho.top*2)
+  else cam.position.sub(controls.target).multiplyScalar(Math.max(1,.94/aspect())/Math.max(1,.94/ratio)).add(controls.target)
+ }
  renderer.setSize(innerWidth,innerHeight)
  perspective.aspect=aspect();perspective.updateProjectionMatrix()
  frameDetail()
@@ -94,6 +102,7 @@ function activate(){
  controls.addEventListener('change',()=>dirty=true)
 }
 function focus(k){
+ if(mobile())sheet(false)
  level=0;route=[];place=null;tripState=''
  if(fused){$('trip').textContent='';$('go').textContent='自动导航'}
  walking=false;$('help').hidden=true;$('walk').setAttribute('aria-pressed','false')
@@ -119,6 +128,7 @@ function focus(k){
  controls.update()
  const s=data.stats,row=data.changes.find(a=>a[0]===k||+a[1]===b?.[0])
  $('title').textContent=b?.[1]||names[k]||'建筑 '+k
+ if($('mobileTitle'))$('mobileTitle').textContent=$('title').textContent
  $('select').value=b?.[0]||''
  $('facts').textContent=k==='home'?[s.area_km2+' km² · '+s.buildings+' 个建筑轮廓',s.segments+' 段道路 · '+s.length_km+' km',s.lakes+' 个水面 · 岸线 '+s.shore_km+' km','影像六点 RMSE  '+s.rmse.map(n=>n.toFixed(2)).join(' → ')+' m'].join('\n'):
  [b?'长 '+b[5]+' m · 宽 '+b[6]+' m':'地图参考位置',b?'长轴方位 '+b[7]+'°（自北顺时针）':'',row?'位置平移 '+row[8]+' m':'',row?.[12]!==''&&row?'影像点偏差 '+row[12]+' m':''].filter(Boolean).join('\n')
@@ -148,7 +158,15 @@ $('delta').onclick=()=>{
  if(show&&!flat)$('flat').click()
  dirty=true
 }
-$('panel').onclick=()=>{$('card').hidden=!$('card').hidden;$('panel').textContent=$('card').hidden?'展开':'收起';frameDetail()}
+function sheet(open){
+ $('card').hidden=!open
+ $('panel').textContent=open?'收起':mobile()?'工具':'展开'
+ $('panel').setAttribute('aria-expanded',open)
+ frameDetail()
+}
+$('panel').onclick=()=>sheet($('card').hidden)
+compact.addEventListener('change',()=>sheet(!mobile()))
+if($('mobileTitle'))$('mobileTitle').onclick=$('panel').onclick
 function inside(p,x,y){
  let c=false
  for(let j=1;j<p.length;j++){
@@ -185,6 +203,7 @@ if(fused){
  $('destination').add(new Option('三道拱门','gate'))
  $('destination').add(new Option('琴湖岸边','lake'))
  $('go').onclick=()=>{
+  if(mobile())sheet(false)
   tripState=''
   if(route.length){route=[];$('go').textContent='自动导航';return}
   if(!walking)$('walk').click()
@@ -216,6 +235,7 @@ $('walk').onclick=()=>{
  }
  if(!at)return
  controls.enabled=false;walking=true;cam=perspective
+ if(mobile())sheet(false)
  frameDetail()
  yaw=Math.atan2(at[0]-x,-at[1]-z);pitch=.04
  if(r)yaw=r.s.angle
@@ -224,7 +244,11 @@ $('walk').onclick=()=>{
 }
 addEventListener('keydown',e=>{if(e.code==='Escape'&&walking)focus(key);keys.add(e.code)})
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear())
+const touches=new Set()
 canvas.onpointerdown=e=>{
+ if(mobile()&&!$('card').hidden){sheet(false);down=null;return}
+ touches.add(e.pointerId)
+ if(touches.size>1){down=null;return}
  down=[e.clientX,e.clientY]
  if(walking)canvas.setPointerCapture(e.pointerId)
 }
@@ -235,7 +259,9 @@ canvas.onpointermove=e=>{
   down=[e.clientX,e.clientY]
  }
 }
+canvas.onpointercancel=e=>{touches.delete(e.pointerId);down=null}
 canvas.onpointerup=e=>{
+ touches.delete(e.pointerId)
  if(walking||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return
  const ray=new T.Raycaster()
  ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam)
@@ -308,6 +334,8 @@ function render(t){
   if(!e.hidden){used.push([x,y]);e.style.left=x+'px';e.style.top=y+'px'}
  }
  document.body.dataset.view=walking?'walk':flat?'map':'model'
+ if($('mobileTitle')&&walking)$('mobileTitle').textContent=$('trip').textContent
+ if(document.body.dataset.fused==='true')$('loading')?.remove()
 }
 const initial=location.hash.slice(1)
 focus(Object.hasOwn(spots,initial)||audit&&Object.hasOwn(audit,initial)?initial:'home')
